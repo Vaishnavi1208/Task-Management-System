@@ -1,4 +1,4 @@
-package org.acme.users;
+package org.acme.users.entity;
 
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
@@ -12,8 +12,8 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import org.acme.comments.Comment;
-import org.acme.task.Task;
+import org.acme.comments.entity.Comment;
+import org.acme.task.entity.Task;
 
 @Entity
 @Table(name = "users", schema = "public")

@@ -1,4 +1,4 @@
-package org.acme.sprint;
+package org.acme.sprint.entity;
 
 public enum SprintStatus {
   PLANNED,

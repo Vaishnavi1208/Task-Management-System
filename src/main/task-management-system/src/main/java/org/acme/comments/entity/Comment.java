@@ -1,4 +1,4 @@
-package org.acme.comments;
+package org.acme.comments.entity;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -15,8 +15,8 @@ import jakarta.persistence.Table;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
-import org.acme.task.Task;
-import org.acme.users.User;
+import org.acme.task.entity.Task;
+import org.acme.users.entity.User;
 
 @Entity
 @Table(name = "comments", schema = "public")

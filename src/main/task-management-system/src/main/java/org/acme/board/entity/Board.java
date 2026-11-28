@@ -1,4 +1,4 @@
-package org.acme.board;
+package org.acme.board.entity;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.DiscriminatorColumn;
@@ -14,7 +14,7 @@ import jakarta.persistence.ManyToMany;
 import jakarta.persistence.Table;
 import java.util.HashSet;
 import java.util.Set;
-import org.acme.task.Task;
+import org.acme.task.entity.Task;
 
 @Entity
 @Table(name = "boards", schema = "public")

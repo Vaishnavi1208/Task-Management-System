@@ -1,4 +1,4 @@
-package org.acme.task;
+package org.acme.task.entity;
 
 public enum TaskStatus {
   NEW,

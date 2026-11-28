@@ -8,8 +8,8 @@ import io.quarkus.test.TestTransaction;
 import io.quarkus.test.junit.QuarkusTest;
 import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
-import org.acme.task.Task;
-import org.acme.users.User;
+import org.acme.task.entity.Task;
+import org.acme.users.entity.User;
 import org.junit.jupiter.api.Test;
 
 @QuarkusTest

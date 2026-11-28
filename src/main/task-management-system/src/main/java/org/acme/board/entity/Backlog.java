@@ -1,4 +1,4 @@
-package org.acme.board;
+package org.acme.board.entity;
 
 import jakarta.persistence.DiscriminatorValue;
 import jakarta.persistence.Entity;

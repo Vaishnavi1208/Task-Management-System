@@ -1,4 +1,4 @@
-package org.acme.sprint;
+package org.acme.sprint.entity;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.DiscriminatorValue;
@@ -8,7 +8,7 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.PrimaryKeyJoinColumn;
 import jakarta.persistence.Table;
 import java.time.LocalDate;
-import org.acme.board.Board;
+import org.acme.board.entity.Board;
 
 @Entity
 @Table(name = "sprints", schema = "public")
