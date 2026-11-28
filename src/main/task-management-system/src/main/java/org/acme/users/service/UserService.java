@@ -1,0 +1,117 @@
+package org.acme.users.service;
+
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.transaction.Transactional;
+import jakarta.ws.rs.BadRequestException;
+import jakarta.ws.rs.NotFoundException;
+import jakarta.ws.rs.WebApplicationException;
+import jakarta.ws.rs.core.Response;
+import java.util.List;
+import org.acme.users.dto.UserPatchRequest;
+import org.acme.users.dto.UserRequest;
+import org.acme.users.dto.UserResponse;
+import org.acme.users.entity.User;
+import org.acme.users.repository.UserRepository;
+
+@ApplicationScoped
+public class UserService {
+
+  private final UserRepository userRepository;
+
+  public UserService(UserRepository userRepository) {
+    this.userRepository = userRepository;
+  }
+
+  @Transactional
+  public UserResponse create(UserRequest request) {
+    validateRequest(request);
+    String username = request.getUsername().trim();
+    ensureUsernameAvailable(username);
+
+    User user = new User(username, request.getPassword());
+    userRepository.save(user);
+    return UserResponse.from(user);
+  }
+
+  public UserResponse get(Long userId) {
+    return UserResponse.from(findUser(userId));
+  }
+
+  public List<UserResponse> getAll() {
+    return userRepository.findAll().stream().map(UserResponse::from).toList();
+  }
+
+  @Transactional
+  public UserResponse update(Long userId, UserRequest request) {
+    validateRequest(request);
+    User user = findUser(userId);
+    String username = request.getUsername().trim();
+    ensureUsernameAvailable(username, user);
+
+    user.setUsername(username);
+    user.setPassword(request.getPassword());
+    return UserResponse.from(user);
+  }
+
+  @Transactional
+  public UserResponse patch(Long userId, UserPatchRequest request) {
+    if (request == null || (request.getUsername() == null && request.getPassword() == null)) {
+      throw new BadRequestException("At least one user field must be provided");
+    }
+
+    User user = findUser(userId);
+    if (request.getUsername() != null) {
+      String username = request.getUsername().trim();
+      validateField(username, "username");
+      ensureUsernameAvailable(username, user);
+      user.setUsername(username);
+    }
+    if (request.getPassword() != null) {
+      validateField(request.getPassword(), "password");
+      user.setPassword(request.getPassword());
+    }
+    return UserResponse.from(user);
+  }
+
+  @Transactional
+  public void delete(Long userId) {
+    User user = findUser(userId);
+    user.setActive(false);
+  }
+
+  private User findUser(Long userId) {
+    if (userId == null || userId <= 0) {
+      throw new BadRequestException("User ID must be a positive number");
+    }
+    return userRepository
+        .findById(userId)
+        .orElseThrow(() -> new NotFoundException("User not found"));
+  }
+
+  private void validateRequest(UserRequest request) {
+    if (request == null) {
+      throw new BadRequestException("User data is required");
+    }
+    validateField(request.getUsername(), "username");
+    validateField(request.getPassword(), "password");
+  }
+
+  private void validateField(String value, String fieldName) {
+    if (value == null || value.isBlank()) {
+      throw new BadRequestException(fieldName + " must not be blank");
+    }
+  }
+
+  private void ensureUsernameAvailable(String username) {
+    if (userRepository.existsByUsername(username)) {
+      throw new WebApplicationException("Username is already in use", Response.Status.CONFLICT);
+    }
+  }
+
+  private void ensureUsernameAvailable(String username, User currentUser) {
+    if (!username.equals(currentUser.getUsername())
+        && userRepository.existsByUsernameAndUserIdNot(username, currentUser.getUserId())) {
+      throw new WebApplicationException("Username is already in use", Response.Status.CONFLICT);
+    }
+  }
+}
