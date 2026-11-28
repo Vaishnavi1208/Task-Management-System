@@ -1,4 +1,4 @@
-package org.acme.task;
+package org.acme.task.entity;
 
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -23,9 +23,10 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.HashSet;
-import org.acme.board.Board;
-import org.acme.comments.Comment;
-import org.acme.users.User;
+
+import org.acme.board.entity.Board;
+import org.acme.comments.entity.Comment;
+import org.acme.users.entity.User;
 
 @Entity
 @Table(name = "tasks", schema = "public")
