@@ -43,8 +43,11 @@ These instructions apply to this repository, including the Quarkus service in
 - Format Java sources with Spotless and Google Java Format. Check formatting
   with `sh ./mvnw spotless:check`; apply it with `sh ./mvnw spotless:apply`,
   then review the resulting diff.
-- Keep configuration externalizable. Do not hardcode or commit credentials,
-  tokens, or other secrets; use environment-backed configuration.
+- Keep configuration externalizable. Never hardcode or commit real credentials,
+  tokens, or other secrets, even if they are intended for local use. For local
+  PostgreSQL development, use environment variables or an untracked,
+  git-ignored local config file. Commit only the variable names and
+  nonfunctional placeholders, such as in an `.env.example` file.
 - Keep changes focused, preserve existing behavior, and surface errors instead
   of silently swallowing them.
 
