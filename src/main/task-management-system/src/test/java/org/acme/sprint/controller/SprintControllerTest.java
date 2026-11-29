@@ -195,6 +195,18 @@ class SprintControllerTest {
   }
 
   @Test
+  void rejectsSprintWhoseEndDatePrecedesStartDate() {
+    given()
+        .contentType(ContentType.JSON)
+        .body(
+            "{\"name\":\"invalid-dates\",\"startDate\":\"2026-12-20\",\"endDate\":\"2026-12-10\"}")
+        .when()
+        .post("/sprints")
+        .then()
+        .statusCode(400);
+  }
+
+  @Test
   void deletesSprintAndReturnsNotFoundAfterward() {
     Sprint sprint = createSprint(uniqueName("delete"));
 

@@ -1,5 +1,6 @@
 package org.acme.users.service;
 
+import io.quarkus.elytron.security.common.BcryptUtil;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.transaction.Transactional;
 import jakarta.ws.rs.BadRequestException;
@@ -28,7 +29,7 @@ public class UserService {
     String username = request.getUsername().trim();
     ensureUsernameAvailable(username);
 
-    User user = new User(username, request.getPassword());
+    User user = new User(username, BcryptUtil.bcryptHash(request.getPassword()));
     userRepository.save(user);
     return UserResponse.from(user);
   }
@@ -49,7 +50,7 @@ public class UserService {
     ensureUsernameAvailable(username, user);
 
     user.setUsername(username);
-    user.setPassword(request.getPassword());
+    user.setPassword(BcryptUtil.bcryptHash(request.getPassword()));
     return UserResponse.from(user);
   }
 
@@ -68,7 +69,7 @@ public class UserService {
     }
     if (request.getPassword() != null) {
       validateField(request.getPassword(), "password");
-      user.setPassword(request.getPassword());
+      user.setPassword(BcryptUtil.bcryptHash(request.getPassword()));
     }
     return UserResponse.from(user);
   }

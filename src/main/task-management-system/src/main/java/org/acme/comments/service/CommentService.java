@@ -164,7 +164,11 @@ public class CommentService {
     if (content == null || content.isBlank()) {
       throw new BadRequestException("Comment content must not be blank");
     }
-    return content.trim();
+    String trimmed = content.trim();
+    if (trimmed.length() > 10_000) {
+      throw new BadRequestException("Comment content must not exceed 10,000 characters");
+    }
+    return trimmed;
   }
 
   private void validateId(Long id, String resourceName) {
