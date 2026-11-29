@@ -2,6 +2,7 @@ package org.acme.sprint.service;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.transaction.Transactional;
+import jakarta.ws.rs.BadRequestException;
 import java.util.List;
 import java.util.Optional;
 import org.acme.sprint.dto.SprintDto;
@@ -19,6 +20,7 @@ public class SprintService {
 
   @Transactional
   public Sprint createSprint(SprintDto request) {
+    validateDates(request);
     Sprint sprint =
         new Sprint(
             request.getName(), request.getGoal(), request.getStartDate(), request.getEndDate());
@@ -41,6 +43,7 @@ public class SprintService {
 
   @Transactional
   public Optional<Sprint> updateSprint(Long sprintId, SprintDto request) {
+    validateDates(request);
     Sprint sprint = sprintRepository.findById(sprintId);
     if (sprint == null) {
       return Optional.empty();
@@ -56,10 +59,17 @@ public class SprintService {
 
   @Transactional
   public Optional<Sprint> partiallyUpdateSprint(Long sprintId, SprintDto request) {
+    if (request == null) {
+      throw new BadRequestException("Sprint data is required");
+    }
     Sprint sprint = sprintRepository.findById(sprintId);
     if (sprint == null) {
       return Optional.empty();
     }
+
+    validateDates(
+        request.getStartDate() == null ? sprint.getStartDate() : request.getStartDate(),
+        request.getEndDate() == null ? sprint.getEndDate() : request.getEndDate());
 
     if (request.getName() != null) {
       sprint.setName(request.getName());
@@ -88,5 +98,18 @@ public class SprintService {
 
     sprintRepository.delete(sprint);
     return true;
+  }
+
+  private void validateDates(SprintDto request) {
+    if (request == null) {
+      throw new BadRequestException("Sprint data is required");
+    }
+    validateDates(request.getStartDate(), request.getEndDate());
+  }
+
+  private void validateDates(java.time.LocalDate startDate, java.time.LocalDate endDate) {
+    if (startDate != null && endDate != null && endDate.isBefore(startDate)) {
+      throw new BadRequestException("Sprint end date must not be before start date");
+    }
   }
 }

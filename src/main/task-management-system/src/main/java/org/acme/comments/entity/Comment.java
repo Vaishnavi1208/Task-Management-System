@@ -27,6 +27,7 @@ public class Comment {
   @GeneratedValue(strategy = GenerationType.IDENTITY)
   private Long commentId;
 
+  @Column(nullable = false, length = 10_000)
   private String content;
 
   @ManyToOne(fetch = FetchType.LAZY, optional = false)
