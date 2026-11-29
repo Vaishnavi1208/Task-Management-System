@@ -40,6 +40,8 @@ These instructions apply to this repository, including the Quarkus service in
 
 ## Java style and security
 
+- Separate standard-library/third-party imports from repository-internal imports
+  (such as `org.acme...`) with exactly one blank line between the groups.
 - Format Java sources with Spotless and Google Java Format. Check formatting
   with `sh ./mvnw spotless:check`; apply it with `sh ./mvnw spotless:apply`,
   then review the resulting diff.

@@ -5,6 +5,8 @@ import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 import org.acme.users.entity.User;
 
 @ApplicationScoped
@@ -29,6 +31,19 @@ public class UserRepository {
     return entityManager
         .createQuery("SELECT u FROM User u WHERE u.active = true ORDER BY u.userId", User.class)
         .getResultList();
+  }
+
+  public Set<User> findByIds(Set<Long> userIds) {
+    if (userIds.isEmpty()) {
+      return Set.of();
+    }
+    return entityManager
+        .createQuery(
+            "SELECT u FROM User u WHERE u.userId IN :userIds AND u.active = true", User.class)
+        .setParameter("userIds", userIds)
+        .getResultList()
+        .stream()
+        .collect(Collectors.toSet());
   }
 
   public boolean existsByUsername(String username) {
