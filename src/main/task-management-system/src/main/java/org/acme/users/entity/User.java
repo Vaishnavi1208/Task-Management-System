@@ -1,5 +1,6 @@
 package org.acme.users.entity;
 
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
@@ -26,6 +27,9 @@ public class User {
   private String username;
 
   private String password;
+
+  @Column(nullable = false)
+  private boolean active = true;
 
   @OneToMany(mappedBy = "creator")
   private List<Task> createdTasks = new ArrayList<>();
@@ -67,5 +71,13 @@ public class User {
 
   public void setPassword(String password) {
     this.password = password;
+  }
+
+  public boolean isActive() {
+    return active;
+  }
+
+  public void setActive(boolean active) {
+    this.active = active;
   }
 }
