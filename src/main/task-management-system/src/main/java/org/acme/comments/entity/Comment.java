@@ -1,5 +1,6 @@
 package org.acme.comments.entity;
 
+import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
@@ -26,6 +27,7 @@ public class Comment {
   @GeneratedValue(strategy = GenerationType.IDENTITY)
   private Long commentId;
 
+  @Column(nullable = false, length = 10_000)
   private String content;
 
   @ManyToOne(fetch = FetchType.LAZY, optional = false)
@@ -43,7 +45,7 @@ public class Comment {
   @JoinColumn(name = "parent_comment_id")
   private Comment parent;
 
-  @OneToMany(mappedBy = "parent")
+  @OneToMany(mappedBy = "parent", cascade = CascadeType.REMOVE)
   @OrderBy("createdAt ASC, commentId ASC")
   private List<Comment> replies = new ArrayList<>();
 
