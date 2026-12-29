@@ -2,6 +2,7 @@ package org.acme.task.controller;
 
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.hasItems;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import io.quarkus.test.junit.QuarkusTest;
@@ -11,7 +12,9 @@ import jakarta.inject.Inject;
 import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.UUID;
 import org.acme.auth.AuthTestSupport;
 import org.acme.users.entity.User;
 import org.hibernate.SessionFactory;
@@ -113,6 +116,24 @@ class TaskSearchTest {
     find("due=overdue&today=" + now.minusDays(1), List.of());
     find("due=week&today=" + now.plusDays(1), List.of(soon, later));
     find("due=overdue&archived=false&q=late&status=NEW&assigneeId=none", List.of(late));
+  }
+
+  @Test
+  void filtersByTypePriorityAndLabel() {
+    String label = "label-" + UUID.randomUUID();
+    int bug =
+        create("bug", Map.of("type", "BUG", "priority", "HIGHEST", "labels", List.of(label, "ui")));
+    int story = create("story", Map.of("type", "STORY", "labels", List.of(label)));
+    int plain = create("plain");
+
+    find("type=bug", List.of(bug));
+    find("type=task", List.of(plain));
+    find("priority=HIGHEST", List.of(bug));
+    find("priority=MEDIUM", List.of(story, plain));
+    find("label=" + label.toUpperCase(Locale.ROOT), List.of(bug, story));
+    find("label=" + label + "&type=STORY", List.of(story));
+    find("label=label", List.of());
+    given().get("/tasks/labels").then().statusCode(200).body("data", hasItems(label, "ui"));
   }
 
   @Test

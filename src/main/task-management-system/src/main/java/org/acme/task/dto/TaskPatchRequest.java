@@ -2,9 +2,14 @@ package org.acme.task.dto;
 
 import com.fasterxml.jackson.annotation.JsonSetter;
 import com.fasterxml.jackson.annotation.Nulls;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Size;
 import java.time.LocalDate;
+import java.util.Set;
+import org.acme.task.entity.TaskPriority;
 import org.acme.task.entity.TaskStatus;
+import org.acme.task.entity.TaskType;
 
 public class TaskPatchRequest {
   @Size(max = 255, message = "must not be longer than {max} characters")
@@ -24,6 +29,18 @@ public class TaskPatchRequest {
   private boolean boardIdsPresent;
   private LocalDate dueDate;
   private boolean dueDatePresent;
+  private TaskType type;
+  private boolean typePresent;
+  private TaskPriority priority;
+  private boolean priorityPresent;
+
+  @Min(value = 0, message = "must not be less than {value}")
+  @Max(value = 100, message = "must not be more than {value}")
+  private Integer storyPoints;
+
+  private boolean storyPointsPresent;
+  private Set<String> labels;
+  private boolean labelsPresent;
 
   public String getTitle() {
     return title;
@@ -93,6 +110,62 @@ public class TaskPatchRequest {
 
   public boolean isBoardIdsPresent() {
     return boardIdsPresent;
+  }
+
+  public TaskType getType() {
+    return type;
+  }
+
+  @JsonSetter(value = "type", nulls = Nulls.SET)
+  public void setType(TaskType type) {
+    this.type = type;
+    this.typePresent = true;
+  }
+
+  public boolean isTypePresent() {
+    return typePresent;
+  }
+
+  public TaskPriority getPriority() {
+    return priority;
+  }
+
+  @JsonSetter(value = "priority", nulls = Nulls.SET)
+  public void setPriority(TaskPriority priority) {
+    this.priority = priority;
+    this.priorityPresent = true;
+  }
+
+  public boolean isPriorityPresent() {
+    return priorityPresent;
+  }
+
+  public Integer getStoryPoints() {
+    return storyPoints;
+  }
+
+  @JsonSetter(value = "storyPoints", nulls = Nulls.SET)
+  public void setStoryPoints(Integer storyPoints) {
+    this.storyPoints = storyPoints;
+    this.storyPointsPresent = true;
+  }
+
+  public boolean isStoryPointsPresent() {
+    return storyPointsPresent;
+  }
+
+  public Set<String> getLabels() {
+    return labels;
+  }
+
+  @JsonSetter(value = "labels", nulls = Nulls.SET)
+  public void setLabels(Set<String> labels) {
+    this.labels = labels;
+    this.labelsPresent = true;
+  }
+
+  public boolean isLabelsPresent() {
+    return labelsPresent;
   }
 
   public LocalDate getDueDate() {

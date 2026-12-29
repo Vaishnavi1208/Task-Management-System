@@ -1,7 +1,9 @@
 package org.acme.task.entity;
 
 import jakarta.persistence.CascadeType;
+import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
+import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -79,6 +81,26 @@ public class Task {
   private Instant updatedAt;
 
   private LocalDate dueDate;
+
+  @Enumerated(EnumType.STRING)
+  @Column(nullable = false)
+  private TaskType type = TaskType.TASK;
+
+  @Enumerated(EnumType.STRING)
+  @Column(nullable = false)
+  private TaskPriority priority = TaskPriority.MEDIUM;
+
+  private Integer storyPoints;
+
+  @ElementCollection
+  @Fetch(FetchMode.SUBSELECT)
+  @CollectionTable(
+      name = "task_labels",
+      schema = "public",
+      joinColumns = @JoinColumn(name = "task_id"),
+      indexes = @Index(name = "idx_task_labels_label", columnList = "label"))
+  @Column(name = "label", nullable = false, length = 50)
+  private Set<String> labels = new HashSet<>();
 
   // Constructors
   public Task() {}
@@ -177,6 +199,34 @@ public class Task {
 
   public void setUpdatedAt(Instant updatedAt) {
     this.updatedAt = updatedAt;
+  }
+
+  public TaskType getType() {
+    return type;
+  }
+
+  public void setType(TaskType type) {
+    this.type = Objects.requireNonNull(type, "type");
+  }
+
+  public TaskPriority getPriority() {
+    return priority;
+  }
+
+  public void setPriority(TaskPriority priority) {
+    this.priority = Objects.requireNonNull(priority, "priority");
+  }
+
+  public Integer getStoryPoints() {
+    return storyPoints;
+  }
+
+  public void setStoryPoints(Integer storyPoints) {
+    this.storyPoints = storyPoints;
+  }
+
+  public Set<String> getLabels() {
+    return labels;
   }
 
   public LocalDate getDueDate() {

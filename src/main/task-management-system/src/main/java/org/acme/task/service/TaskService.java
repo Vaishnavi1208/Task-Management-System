@@ -7,6 +7,8 @@ import jakarta.ws.rs.NotFoundException;
 import java.time.Instant;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
+import java.util.Objects;
 import java.util.Set;
 import org.acme.board.entity.Backlog;
 import org.acme.board.entity.Board;
@@ -18,7 +20,9 @@ import org.acme.task.dto.TaskResponse;
 import org.acme.task.dto.TaskSearch;
 import org.acme.task.dto.TaskSummary;
 import org.acme.task.entity.Task;
+import org.acme.task.entity.TaskPriority;
 import org.acme.task.entity.TaskStatus;
+import org.acme.task.entity.TaskType;
 import org.acme.task.repository.TaskRepository;
 import org.acme.users.entity.User;
 import org.acme.users.repository.UserRepository;
@@ -26,6 +30,9 @@ import org.hibernate.Hibernate;
 
 @ApplicationScoped
 public class TaskService {
+
+  private static final int MAX_LABELS = 20;
+  private static final int MAX_LABEL_LENGTH = 50;
 
   private final TaskRepository taskRepository;
   private final UserRepository userRepository;
@@ -49,6 +56,10 @@ public class TaskService {
     task.setCreatedAt(Instant.now());
     task.setDueDate(taskRequest.getDueDate());
     task.getAssignees().addAll(assignees);
+    task.setType(Objects.requireNonNullElse(taskRequest.getType(), TaskType.TASK));
+    task.setPriority(Objects.requireNonNullElse(taskRequest.getPriority(), TaskPriority.MEDIUM));
+    task.setStoryPoints(taskRequest.getStoryPoints());
+    replaceLabels(task, taskRequest.getLabels());
     associateBoards(task, boards);
 
     taskRepository.save(task);
@@ -66,6 +77,12 @@ public class TaskService {
     List<TaskResponse> tasks =
         taskRepository.search(search).stream().map(TaskResponse::from).toList();
     return new TaskPage(tasks, search.page(), search.size(), taskRepository.count(search));
+  }
+
+  /** Every label in use, in alphabetical order. */
+  @Transactional
+  public List<String> getLabels() {
+    return taskRepository.findLabels();
   }
 
   @Transactional
@@ -90,6 +107,10 @@ public class TaskService {
     task.setStatus(taskRequest.getStatus());
     task.setDueDate(taskRequest.getDueDate());
     replaceAssignees(task, assignees);
+    task.setType(Objects.requireNonNullElse(taskRequest.getType(), TaskType.TASK));
+    task.setPriority(Objects.requireNonNullElse(taskRequest.getPriority(), TaskPriority.MEDIUM));
+    task.setStoryPoints(taskRequest.getStoryPoints());
+    replaceLabels(task, taskRequest.getLabels());
     replaceBoards(task, boards);
     task.setUpdatedAt(Instant.now());
     return TaskResponse.from(task);
@@ -208,13 +229,22 @@ public class TaskService {
       task.setDescription(taskRequest.getDescription());
     }
     if (taskRequest.isStatusPresent()) {
-      if (taskRequest.getStatus() == null) {
-        throw new BadRequestException("status cannot be null");
-      }
-      task.setStatus(taskRequest.getStatus());
+      task.setStatus(requireValue(taskRequest.getStatus(), "status"));
     }
     if (taskRequest.isDueDatePresent()) {
       task.setDueDate(taskRequest.getDueDate());
+    }
+    if (taskRequest.isTypePresent()) {
+      task.setType(requireValue(taskRequest.getType(), "type"));
+    }
+    if (taskRequest.isPriorityPresent()) {
+      task.setPriority(requireValue(taskRequest.getPriority(), "priority"));
+    }
+    if (taskRequest.isStoryPointsPresent()) {
+      task.setStoryPoints(taskRequest.getStoryPoints());
+    }
+    if (taskRequest.isLabelsPresent()) {
+      replaceLabels(task, taskRequest.getLabels());
     }
     if (taskRequest.isAssigneeIdsPresent()) {
       replaceAssignees(task, findAssignees(taskRequest.getAssigneeIds()));
@@ -222,6 +252,45 @@ public class TaskService {
     if (taskRequest.isBoardIdsPresent()) {
       replaceBoards(task, findTaskBoards(taskRequest.getBoardIds()));
     }
+  }
+
+  private <T> T requireValue(T value, String fieldName) {
+    if (value == null) {
+      throw new BadRequestException(fieldName + " cannot be null");
+    }
+    return value;
+  }
+
+  private void replaceLabels(Task task, Set<String> labels) {
+    Set<String> normalized = normalizeLabels(labels);
+    task.getLabels().retainAll(normalized);
+    task.getLabels().addAll(normalized);
+  }
+
+  /** Lower case, so that the same label is not kept in several spellings. */
+  private Set<String> normalizeLabels(Set<String> labels) {
+    if (labels == null) {
+      return Set.of();
+    }
+    Set<String> normalized = new HashSet<>();
+    for (String label : labels) {
+      if (label == null || label.isBlank()) {
+        throw new BadRequestException("labels must not be blank");
+      }
+      String name = label.trim().toLowerCase(Locale.ROOT);
+      if (name.length() > MAX_LABEL_LENGTH) {
+        throw new BadRequestException(
+            "labels must not be longer than " + MAX_LABEL_LENGTH + " characters");
+      }
+      if (name.contains(",")) {
+        throw new BadRequestException("labels must not contain commas");
+      }
+      normalized.add(name);
+    }
+    if (normalized.size() > MAX_LABELS) {
+      throw new BadRequestException("labels must not be more than " + MAX_LABELS);
+    }
+    return normalized;
   }
 
   private void validateTaskBoard(Board board) {

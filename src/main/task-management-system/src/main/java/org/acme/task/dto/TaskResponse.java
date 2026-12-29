@@ -2,8 +2,11 @@ package org.acme.task.dto;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.List;
 import org.acme.task.entity.Task;
+import org.acme.task.entity.TaskPriority;
 import org.acme.task.entity.TaskStatus;
+import org.acme.task.entity.TaskType;
 
 public class TaskResponse {
 
@@ -16,6 +19,10 @@ public class TaskResponse {
   private Long boardIds[];
   private Instant createdAt;
   private LocalDate dueDate;
+  private TaskType type;
+  private TaskPriority priority;
+  private Integer storyPoints;
+  private List<String> labels;
 
   public TaskResponse() {}
 
@@ -28,7 +35,11 @@ public class TaskResponse {
       Long assigneeIds[],
       Long boardIds[],
       Instant createdAt,
-      LocalDate dueDate) {
+      LocalDate dueDate,
+      TaskType type,
+      TaskPriority priority,
+      Integer storyPoints,
+      List<String> labels) {
     this.taskId = taskId;
     this.title = title;
     this.description = description;
@@ -38,6 +49,10 @@ public class TaskResponse {
     this.boardIds = boardIds;
     this.createdAt = createdAt;
     this.dueDate = dueDate;
+    this.type = type;
+    this.priority = priority;
+    this.storyPoints = storyPoints;
+    this.labels = labels;
   }
 
   public static TaskResponse from(Task task) {
@@ -54,7 +69,11 @@ public class TaskResponse {
         assigneeIds,
         boardIds,
         task.getCreatedAt(),
-        task.getDueDate());
+        task.getDueDate(),
+        task.getType(),
+        task.getPriority(),
+        task.getStoryPoints(),
+        task.getLabels().stream().sorted().toList());
   }
 
   public Long getTaskId() {
@@ -87,6 +106,22 @@ public class TaskResponse {
 
   public Instant getCreatedAt() {
     return createdAt;
+  }
+
+  public TaskType getType() {
+    return type;
+  }
+
+  public TaskPriority getPriority() {
+    return priority;
+  }
+
+  public Integer getStoryPoints() {
+    return storyPoints;
+  }
+
+  public List<String> getLabels() {
+    return labels;
   }
 
   public LocalDate getDueDate() {
