@@ -2,6 +2,8 @@ package org.acme.task.controller;
 
 import io.quarkus.security.Authenticated;
 import jakarta.inject.Inject;
+import jakarta.validation.Valid;
+import jakarta.ws.rs.BeanParam;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.GET;
@@ -11,12 +13,12 @@ import jakarta.ws.rs.PUT;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
-import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import org.acme.auth.security.CurrentUser;
 import org.acme.task.dto.TaskPatchRequest;
 import org.acme.task.dto.TaskRequest;
+import org.acme.task.dto.TaskSearch;
 import org.acme.task.service.TaskService;
 
 @Path("/tasks")
@@ -29,7 +31,7 @@ public class TaskController {
   @Inject CurrentUser currentUser;
 
   @POST
-  public Response createTask(TaskRequest taskRequest) {
+  public Response createTask(@Valid TaskRequest taskRequest) {
     if (taskRequest != null) {
       if (taskRequest.getCreatorId() == null) {
         taskRequest.setCreatorId(currentUser.getId());
@@ -41,8 +43,14 @@ public class TaskController {
   }
 
   @GET
-  public Response findTasks(@QueryParam("assigneeId") Long assigneeId) {
-    return Response.ok(taskService.find(assigneeId)).build();
+  public Response findTasks(@BeanParam TaskSearch search) {
+    return Response.ok(taskService.search(search)).build();
+  }
+
+  @GET
+  @Path("/summary")
+  public Response getSummary() {
+    return Response.ok(taskService.summarize()).build();
   }
 
   @GET
@@ -59,14 +67,14 @@ public class TaskController {
 
   @PUT
   @Path("/{taskId}")
-  public Response updateTask(@PathParam("taskId") Long taskId, TaskRequest taskRequest) {
+  public Response updateTask(@PathParam("taskId") Long taskId, @Valid TaskRequest taskRequest) {
     return Response.ok(taskService.update(taskId, taskRequest)).build();
   }
 
   @PATCH
   @Path("/{taskId}")
   public Response partiallyUpdateTask(
-      @PathParam("taskId") Long taskId, TaskPatchRequest taskRequest) {
+      @PathParam("taskId") Long taskId, @Valid TaskPatchRequest taskRequest) {
     return Response.ok(taskService.partiallyUpdate(taskId, taskRequest)).build();
   }
 

@@ -28,8 +28,7 @@ public class User {
   @GeneratedValue(strategy = GenerationType.IDENTITY)
   private Long userId;
 
-  // Unique through the index above: schema updates add an index to an existing table, but not a
-  // constraint.
+  // Unique through the index above.
   @Column(nullable = false)
   private String username;
 

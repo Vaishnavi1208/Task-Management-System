@@ -2,9 +2,12 @@ package org.acme.board.controller;
 
 import io.quarkus.security.Authenticated;
 import jakarta.inject.Inject;
+import jakarta.validation.Valid;
+import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.GET;
+import jakarta.ws.rs.NotFoundException;
 import jakarta.ws.rs.PATCH;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.PUT;
@@ -28,10 +31,8 @@ public class BacklogController {
   @Inject private BacklogService backlogService;
 
   @POST
-  public Response createBacklog(BacklogDto backlogDto) {
-    if (!hasValidName(backlogDto)) {
-      return Response.status(Response.Status.BAD_REQUEST).build();
-    }
+  public Response createBacklog(@Valid BacklogDto backlogDto) {
+    requireName(backlogDto);
 
     backlogService.createBacklog(backlogDto.getName());
     return Response.status(Response.Status.CREATED).entity("Backlog created successfully").build();
@@ -51,7 +52,7 @@ public class BacklogController {
   public Response getBacklogById(@PathParam("boardId") Long boardId) {
     Backlog backlog = backlogService.getBacklogById(boardId);
     if (backlog == null) {
-      return Response.status(Response.Status.NOT_FOUND).build();
+      throw notFound();
     }
     return Response.ok(toDto(backlog)).build();
   }
@@ -62,40 +63,43 @@ public class BacklogController {
 
   @PUT
   @Path("/{boardId}")
-  public Response updateBacklog(@PathParam("boardId") Long boardId, BacklogDto request) {
-    if (!hasValidName(request)) {
-      return Response.status(Response.Status.BAD_REQUEST).build();
-    }
+  public Response updateBacklog(@PathParam("boardId") Long boardId, @Valid BacklogDto request) {
+    requireName(request);
 
     return backlogService
         .updateBacklog(boardId, request)
         .map(backlog -> Response.ok(toDto(backlog)).build())
-        .orElseGet(() -> Response.status(Response.Status.NOT_FOUND).build());
+        .orElseThrow(() -> notFound());
   }
 
   @PATCH
   @Path("/{boardId}")
-  public Response partiallyUpdateBacklog(@PathParam("boardId") Long boardId, BacklogDto request) {
-    if (!hasValidName(request)) {
-      return Response.status(Response.Status.BAD_REQUEST).build();
-    }
+  public Response partiallyUpdateBacklog(
+      @PathParam("boardId") Long boardId, @Valid BacklogDto request) {
+    requireName(request);
 
     return backlogService
         .partiallyUpdateBacklog(boardId, request)
         .map(backlog -> Response.ok(toDto(backlog)).build())
-        .orElseGet(() -> Response.status(Response.Status.NOT_FOUND).build());
+        .orElseThrow(() -> notFound());
   }
 
   @DELETE
   @Path("/{boardId}")
   public Response deleteBacklog(@PathParam("boardId") Long boardId) {
     if (!backlogService.deleteBacklog(boardId)) {
-      return Response.status(Response.Status.NOT_FOUND).build();
+      throw notFound();
     }
     return Response.noContent().build();
   }
 
-  private boolean hasValidName(BacklogDto request) {
-    return request != null && request.getName() != null && !request.getName().isBlank();
+  private void requireName(BacklogDto request) {
+    if (request == null || request.getName() == null || request.getName().isBlank()) {
+      throw new BadRequestException("name must not be blank");
+    }
+  }
+
+  private NotFoundException notFound() {
+    return new NotFoundException("Backlog not found");
   }
 }

@@ -5,6 +5,7 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.ext.ExceptionMapper;
 import jakarta.ws.rs.ext.Provider;
+import org.acme.common.error.InvalidJson;
 import org.acme.users.dto.ErrorResponse;
 
 @Provider
@@ -13,7 +14,10 @@ public class UserExceptionMapper implements ExceptionMapper<WebApplicationExcept
   @Override
   public Response toResponse(WebApplicationException exception) {
     int status = exception.getResponse().getStatus();
-    String message = exception.getMessage();
+    String message = InvalidJson.describe(exception.getCause());
+    if (message == null) {
+      message = exception.getMessage();
+    }
     if (message == null || message.isBlank()) {
       message = exception.getResponse().getStatusInfo().getReasonPhrase();
     }

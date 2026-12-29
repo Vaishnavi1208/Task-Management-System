@@ -3,6 +3,7 @@ package org.acme.users.controller;
 import io.quarkus.security.Authenticated;
 import jakarta.annotation.security.PermitAll;
 import jakarta.inject.Inject;
+import jakarta.validation.Valid;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.GET;
@@ -31,7 +32,7 @@ public class UserController {
 
   @POST
   @PermitAll
-  public Response create(UserRequest request) {
+  public Response create(@Valid UserRequest request) {
     return Response.status(Response.Status.CREATED).entity(userService.create(request)).build();
   }
 
@@ -48,14 +49,14 @@ public class UserController {
 
   @PUT
   @Path("/{userId}")
-  public Response update(@PathParam("userId") Long userId, UserRequest request) {
+  public Response update(@PathParam("userId") Long userId, @Valid UserRequest request) {
     requireSelf(userId);
     return Response.ok(userService.update(userId, request)).build();
   }
 
   @PATCH
   @Path("/{userId}")
-  public Response patch(@PathParam("userId") Long userId, UserPatchRequest request) {
+  public Response patch(@PathParam("userId") Long userId, @Valid UserPatchRequest request) {
     requireSelf(userId);
     return Response.ok(userService.patch(userId, request)).build();
   }

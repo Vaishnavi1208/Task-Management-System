@@ -1,7 +1,6 @@
 package org.acme.task.dto;
 
 import java.time.LocalDateTime;
-
 import org.acme.task.entity.Task;
 import org.acme.task.entity.TaskStatus;
 

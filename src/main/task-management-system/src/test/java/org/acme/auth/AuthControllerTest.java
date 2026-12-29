@@ -167,12 +167,12 @@ class AuthControllerTest {
         .then()
         .statusCode(201);
 
-    given().get("/tasks").then().statusCode(200).body("taskId", hasItem(unassigned));
+    given().get("/tasks?boardId=" + boardId).then().body("data.taskId", hasItem(unassigned));
     given()
         .get("/tasks?assigneeId=" + user.getUserId())
         .then()
         .statusCode(200)
-        .body("taskId", equalTo(List.of(assigned)));
+        .body("data.taskId", equalTo(List.of(assigned)));
 
     given().delete("/tasks/" + assigned).then().statusCode(204);
     given().get("/tasks/" + assigned).then().statusCode(404);

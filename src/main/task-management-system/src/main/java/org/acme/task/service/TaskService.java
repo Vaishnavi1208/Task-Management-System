@@ -11,9 +11,12 @@ import java.util.Set;
 import org.acme.board.entity.Backlog;
 import org.acme.board.entity.Board;
 import org.acme.sprint.entity.Sprint;
+import org.acme.task.dto.TaskPage;
 import org.acme.task.dto.TaskPatchRequest;
 import org.acme.task.dto.TaskRequest;
 import org.acme.task.dto.TaskResponse;
+import org.acme.task.dto.TaskSearch;
+import org.acme.task.dto.TaskSummary;
 import org.acme.task.entity.Task;
 import org.acme.task.entity.TaskStatus;
 import org.acme.task.repository.TaskRepository;
@@ -58,14 +61,17 @@ public class TaskService {
     return taskRepository.findAllByBoardId(boardId).stream().map(TaskResponse::from).toList();
   }
 
-  /** Returns every task, or only the tasks assigned to the given user. */
   @Transactional
-  public List<TaskResponse> find(Long assigneeId) {
-    if (assigneeId == null) {
-      return taskRepository.findAll().stream().map(TaskResponse::from).toList();
-    }
-    validateId(assigneeId, "assigneeId");
-    return taskRepository.findAllByAssigneeId(assigneeId).stream().map(TaskResponse::from).toList();
+  public TaskPage search(TaskSearch search) {
+    LocalDateTime now = LocalDateTime.now();
+    List<TaskResponse> tasks =
+        taskRepository.search(search, now).stream().map(TaskResponse::from).toList();
+    return new TaskPage(tasks, search.page(), search.size(), taskRepository.count(search, now));
+  }
+
+  @Transactional
+  public TaskSummary summarize() {
+    return new TaskSummary(taskRepository.countByStatus(), taskRepository.countByBoard());
   }
 
   @Transactional

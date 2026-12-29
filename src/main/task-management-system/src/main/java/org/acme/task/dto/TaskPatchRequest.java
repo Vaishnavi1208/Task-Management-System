@@ -2,13 +2,19 @@ package org.acme.task.dto;
 
 import com.fasterxml.jackson.annotation.JsonSetter;
 import com.fasterxml.jackson.annotation.Nulls;
+import jakarta.validation.constraints.Size;
 import java.time.LocalDateTime;
 import org.acme.task.entity.TaskStatus;
 
 public class TaskPatchRequest {
+  @Size(max = 255, message = "must not be longer than {max} characters")
   private String title;
+
   private boolean titlePresent;
+
+  @Size(max = 10_000, message = "must not be longer than {max} characters")
   private String description;
+
   private boolean descriptionPresent;
   private TaskStatus status;
   private boolean statusPresent;

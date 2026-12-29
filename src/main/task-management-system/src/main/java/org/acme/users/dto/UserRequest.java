@@ -1,8 +1,12 @@
 package org.acme.users.dto;
 
+import jakarta.validation.constraints.Size;
+
 public class UserRequest {
 
+  @Size(max = 255, message = "must not be longer than {max} characters")
   private String username;
+
   private String password;
 
   public UserRequest() {}
