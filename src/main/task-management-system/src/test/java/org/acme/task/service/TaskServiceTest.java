@@ -14,8 +14,8 @@ import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
 import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.NotFoundException;
+import java.time.Instant;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.util.Arrays;
 import org.acme.board.entity.Backlog;
 import org.acme.board.entity.Board;
@@ -44,7 +44,7 @@ class TaskServiceTest {
     request.setCreatorId(creator.getUserId());
     request.setBoardIds(new Long[] {backlog.getBoardId()});
 
-    LocalDateTime beforeCreate = LocalDateTime.now();
+    Instant beforeCreate = Instant.now();
     TaskResponse response = taskService.create(request);
 
     assertNotNull(response.getTaskId());
@@ -56,7 +56,7 @@ class TaskServiceTest {
     assertArrayEquals(new Long[] {backlog.getBoardId()}, response.getBoardIds());
     assertNotNull(response.getCreatedAt());
     assertFalse(response.getCreatedAt().isBefore(beforeCreate));
-    assertFalse(response.getCreatedAt().isAfter(LocalDateTime.now()));
+    assertFalse(response.getCreatedAt().isAfter(Instant.now()));
     assertNull(response.getDueDate());
 
     Task persistedTask = entityManager.find(Task.class, response.getTaskId());
@@ -75,7 +75,7 @@ class TaskServiceTest {
     entityManager.persist(sprint);
     entityManager.flush();
 
-    LocalDateTime dueDate = LocalDateTime.of(2026, 12, 15, 17, 30);
+    LocalDate dueDate = LocalDate.of(2026, 12, 15);
     TaskRequest request = new TaskRequest();
     request.setTitle("Implement task creation");
     request.setDescription("Persist the task and its relationships");
@@ -179,7 +179,7 @@ class TaskServiceTest {
     createRequest.setTitle("Before");
     createRequest.setDescription("Keep this description");
     createRequest.setStatus(TaskStatus.IN_PROGRESS);
-    createRequest.setDueDate(LocalDateTime.of(2026, 12, 15, 17, 30));
+    createRequest.setDueDate(LocalDate.of(2026, 12, 15));
     TaskResponse created = taskService.create(createRequest);
 
     TaskPatchRequest patch = new TaskPatchRequest();
@@ -203,7 +203,7 @@ class TaskServiceTest {
     createRequest.setTitle("Clear title");
     createRequest.setDescription("Clear description");
     createRequest.setAssigneeIds(new Long[] {assignee.getUserId()});
-    createRequest.setDueDate(LocalDateTime.of(2026, 12, 15, 17, 30));
+    createRequest.setDueDate(LocalDate.of(2026, 12, 15));
     TaskResponse created = taskService.create(createRequest);
 
     TaskPatchRequest patch = new TaskPatchRequest();

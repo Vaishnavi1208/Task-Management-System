@@ -7,17 +7,26 @@ import static org.hamcrest.Matchers.hasItem;
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
 import jakarta.inject.Inject;
+import org.acme.auth.AuthTestSupport;
 import org.acme.comments.CommentTestData;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
 @QuarkusTest
 class CommentControllerTest {
 
   @Inject CommentTestData testData;
+  @Inject AuthTestSupport auth;
+
+  @AfterEach
+  void signOut() {
+    auth.signOut();
+  }
 
   @Test
   void supportsCommentCrud() {
     CommentTestData.Ids ids = testData.createAuthorAndTask();
+    auth.signInAs(ids.authorId());
 
     long commentId =
         given()
@@ -108,6 +117,7 @@ class CommentControllerTest {
   void rejectsInvalidCommentRequestsAndMissingRelatedRecords() {
     CommentTestData.Ids ids = testData.createAuthorAndTask();
     CommentTestData.Ids otherTaskIds = testData.createAuthorAndTask();
+    auth.signInAs(ids.authorId());
 
     given()
         .contentType(ContentType.JSON)
@@ -124,11 +134,19 @@ class CommentControllerTest {
 
     given()
         .contentType(ContentType.JSON)
-        .body("{\"content\":\"comment\",\"authorId\":999999999,\"taskId\":" + ids.taskId() + "}")
+        .body("{\"content\":\"comment\",\"taskId\":999999999}")
         .when()
         .post("/comments")
         .then()
         .statusCode(404);
+
+    given()
+        .contentType(ContentType.JSON)
+        .body("{\"content\":\"comment\",\"authorId\":999999999,\"taskId\":" + ids.taskId() + "}")
+        .when()
+        .post("/comments")
+        .then()
+        .statusCode(403);
 
     given().when().delete("/comments/" + Long.MAX_VALUE).then().statusCode(404);
 
@@ -153,7 +171,7 @@ class CommentControllerTest {
         .contentType(ContentType.JSON)
         .body(
             "{\"content\":\"wrong task reply\",\"authorId\":"
-                + otherTaskIds.authorId()
+                + ids.authorId()
                 + ",\"taskId\":"
                 + otherTaskIds.taskId()
                 + ",\"parentCommentId\":"

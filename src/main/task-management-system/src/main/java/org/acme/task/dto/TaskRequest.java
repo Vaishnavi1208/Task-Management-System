@@ -1,16 +1,21 @@
 package org.acme.task.dto;
 
-import java.time.LocalDateTime;
+import jakarta.validation.constraints.Size;
+import java.time.LocalDate;
 import org.acme.task.entity.TaskStatus;
 
 public class TaskRequest {
+  @Size(max = 255, message = "must not be longer than {max} characters")
   private String title;
+
+  @Size(max = 10_000, message = "must not be longer than {max} characters")
   private String description;
+
   private TaskStatus status;
   private Long creatorId;
   private Long assigneeIds[];
   private Long boardIds[];
-  private LocalDateTime dueDate;
+  private LocalDate dueDate;
 
   public String getTitle() {
     return title;
@@ -60,11 +65,11 @@ public class TaskRequest {
     this.boardIds = boardIds;
   }
 
-  public LocalDateTime getDueDate() {
+  public LocalDate getDueDate() {
     return dueDate;
   }
 
-  public void setDueDate(LocalDateTime dueDate) {
+  public void setDueDate(LocalDate dueDate) {
     this.dueDate = dueDate;
   }
 }

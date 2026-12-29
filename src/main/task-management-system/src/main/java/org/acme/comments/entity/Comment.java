@@ -7,20 +7,27 @@ import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.Index;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OrderBy;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import org.acme.task.entity.Task;
 import org.acme.users.entity.User;
 
 @Entity
-@Table(name = "comments", schema = "public")
+@Table(
+    name = "comments",
+    schema = "public",
+    indexes = {
+      @Index(name = "idx_comments_task", columnList = "task_id"),
+      @Index(name = "idx_comments_parent", columnList = "parent_comment_id")
+    })
 public class Comment {
 
   @Id
@@ -39,7 +46,7 @@ public class Comment {
   private Task task;
 
   @Column(nullable = false)
-  private LocalDateTime createdAt;
+  private Instant createdAt;
 
   @ManyToOne(fetch = FetchType.LAZY)
   @JoinColumn(name = "parent_comment_id")
@@ -52,7 +59,7 @@ public class Comment {
   // Constructors
   public Comment() {}
 
-  public Comment(String content, User author, Task task, LocalDateTime createdAt) {
+  public Comment(String content, User author, Task task, Instant createdAt) {
     this.content = content;
     this.author = author;
     this.task = task;
@@ -62,7 +69,7 @@ public class Comment {
   @PrePersist
   void setCreatedAtIfMissing() {
     if (createdAt == null) {
-      createdAt = LocalDateTime.now();
+      createdAt = Instant.now();
     }
   }
 
@@ -99,11 +106,11 @@ public class Comment {
     this.task = task;
   }
 
-  public LocalDateTime getCreatedAt() {
+  public Instant getCreatedAt() {
     return createdAt;
   }
 
-  public void setCreatedAt(LocalDateTime createdAt) {
+  public void setCreatedAt(Instant createdAt) {
     this.createdAt = createdAt;
   }
 

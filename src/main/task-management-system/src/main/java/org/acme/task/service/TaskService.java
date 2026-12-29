@@ -4,22 +4,25 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.transaction.Transactional;
 import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.NotFoundException;
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-
 import org.acme.board.entity.Backlog;
 import org.acme.board.entity.Board;
 import org.acme.sprint.entity.Sprint;
+import org.acme.task.dto.TaskPage;
 import org.acme.task.dto.TaskPatchRequest;
 import org.acme.task.dto.TaskRequest;
 import org.acme.task.dto.TaskResponse;
+import org.acme.task.dto.TaskSearch;
+import org.acme.task.dto.TaskSummary;
 import org.acme.task.entity.Task;
 import org.acme.task.entity.TaskStatus;
 import org.acme.task.repository.TaskRepository;
 import org.acme.users.entity.User;
 import org.acme.users.repository.UserRepository;
+import org.hibernate.Hibernate;
 
 @ApplicationScoped
 public class TaskService {
@@ -43,7 +46,7 @@ public class TaskService {
     task.setDescription(taskRequest.getDescription());
     task.setStatus(taskRequest.getStatus() == null ? TaskStatus.NEW : taskRequest.getStatus());
     task.setCreator(creator);
-    task.setCreatedAt(LocalDateTime.now());
+    task.setCreatedAt(Instant.now());
     task.setDueDate(taskRequest.getDueDate());
     task.getAssignees().addAll(assignees);
     associateBoards(task, boards);
@@ -56,6 +59,18 @@ public class TaskService {
   public List<TaskResponse> getAll(Long boardId) {
     validateTaskBoardId(boardId);
     return taskRepository.findAllByBoardId(boardId).stream().map(TaskResponse::from).toList();
+  }
+
+  @Transactional
+  public TaskPage search(TaskSearch search) {
+    List<TaskResponse> tasks =
+        taskRepository.search(search).stream().map(TaskResponse::from).toList();
+    return new TaskPage(tasks, search.page(), search.size(), taskRepository.count(search));
+  }
+
+  @Transactional
+  public TaskSummary summarize() {
+    return new TaskSummary(taskRepository.countByStatus(), taskRepository.countByBoard());
   }
 
   @Transactional
@@ -76,7 +91,7 @@ public class TaskService {
     task.setDueDate(taskRequest.getDueDate());
     replaceAssignees(task, assignees);
     replaceBoards(task, boards);
-    task.setUpdatedAt(LocalDateTime.now());
+    task.setUpdatedAt(Instant.now());
     return TaskResponse.from(task);
   }
 
@@ -85,7 +100,7 @@ public class TaskService {
     Task task = findTaskById(taskId);
     validatePatchRequest(taskRequest);
     applyPatch(task, taskRequest);
-    task.setUpdatedAt(LocalDateTime.now());
+    task.setUpdatedAt(Instant.now());
     return TaskResponse.from(task);
   }
 
@@ -93,6 +108,7 @@ public class TaskService {
   public TaskResponse delete(Long taskId) {
     Task task = findTaskById(taskId);
     TaskResponse response = TaskResponse.from(task);
+    removeFromBoards(task);
     taskRepository.delete(task);
     return response;
   }
@@ -215,16 +231,26 @@ public class TaskService {
   }
 
   private void replaceBoards(Task task, Set<Board> boards) {
-    for (Board previousBoard : new HashSet<>(task.getBoards())) {
-      previousBoard.getTasks().remove(task);
+    removeFromBoards(task);
+    associateBoards(task, boards);
+  }
+
+  // The board side only mirrors the relationship. Keep it in step when it is in memory already, but
+  // do not load a whole board for it.
+  private void removeFromBoards(Task task) {
+    for (Board previousBoard : task.getBoards()) {
+      if (Hibernate.isInitialized(previousBoard.getTasks())) {
+        previousBoard.getTasks().remove(task);
+      }
     }
     task.getBoards().clear();
-    associateBoards(task, boards);
   }
 
   private void associateBoards(Task task, Set<Board> boards) {
     for (Board board : boards) {
-      board.getTasks().add(task);
+      if (Hibernate.isInitialized(board.getTasks())) {
+        board.getTasks().add(task);
+      }
       task.getBoards().add(board);
     }
   }

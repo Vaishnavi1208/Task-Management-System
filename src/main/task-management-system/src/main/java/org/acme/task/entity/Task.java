@@ -9,6 +9,7 @@ import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.Index;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.JoinTable;
 import jakarta.persistence.ManyToMany;
@@ -16,7 +17,8 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
-import java.time.LocalDateTime;
+import java.time.Instant;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -25,6 +27,8 @@ import java.util.Set;
 import org.acme.board.entity.Board;
 import org.acme.comments.entity.Comment;
 import org.acme.users.entity.User;
+import org.hibernate.annotations.Fetch;
+import org.hibernate.annotations.FetchMode;
 
 @Entity
 @Table(name = "tasks", schema = "public")
@@ -36,20 +40,30 @@ public class Task {
 
   private String title;
 
+  @Column(length = 10_000)
   private String description;
 
   @Enumerated(EnumType.STRING)
   @Column(nullable = false)
   private TaskStatus status = TaskStatus.NEW;
 
-  @ManyToMany(mappedBy = "tasks", fetch = FetchType.LAZY)
+  // Task owns the relationship, so that moving a task does not load every task of the board.
+  @ManyToMany(fetch = FetchType.LAZY)
+  @Fetch(FetchMode.SUBSELECT)
+  @JoinTable(
+      name = "boards_tasks",
+      joinColumns = @JoinColumn(name = "tasks_taskid"),
+      inverseJoinColumns = @JoinColumn(name = "boards_board_id"),
+      indexes = @Index(name = "idx_boards_tasks_task", columnList = "tasks_taskid"))
   private Set<Board> boards = new HashSet<>();
 
   @ManyToMany(fetch = FetchType.LAZY)
+  @Fetch(FetchMode.SUBSELECT)
   @JoinTable(
       name = "task_assignees",
       joinColumns = @JoinColumn(name = "task_id"),
-      inverseJoinColumns = @JoinColumn(name = "user_id"))
+      inverseJoinColumns = @JoinColumn(name = "user_id"),
+      indexes = @Index(name = "idx_task_assignees_user", columnList = "user_id"))
   private Set<User> assignees = new HashSet<>();
 
   @ManyToOne(fetch = FetchType.LAZY, optional = false)
@@ -60,11 +74,11 @@ public class Task {
   private List<Comment> comments = new ArrayList<>();
 
   @Column(nullable = false, updatable = false)
-  private LocalDateTime createdAt;
+  private Instant createdAt;
 
-  private LocalDateTime updatedAt;
+  private Instant updatedAt;
 
-  private LocalDateTime dueDate;
+  private LocalDate dueDate;
 
   // Constructors
   public Task() {}
@@ -75,9 +89,9 @@ public class Task {
       TaskStatus status,
       Set<User> assignees,
       User creator,
-      LocalDateTime createdAt,
-      LocalDateTime updatedAt,
-      LocalDateTime dueDate) {
+      Instant createdAt,
+      Instant updatedAt,
+      LocalDate dueDate) {
     this.title = title;
     this.description = description;
     this.status = Objects.requireNonNull(status, "status");
@@ -149,34 +163,34 @@ public class Task {
     this.comments = comments;
   }
 
-  public LocalDateTime getCreatedAt() {
+  public Instant getCreatedAt() {
     return createdAt;
   }
 
-  public void setCreatedAt(LocalDateTime createdAt) {
+  public void setCreatedAt(Instant createdAt) {
     this.createdAt = createdAt;
   }
 
-  public LocalDateTime getUpdatedAt() {
+  public Instant getUpdatedAt() {
     return updatedAt;
   }
 
-  public void setUpdatedAt(LocalDateTime updatedAt) {
+  public void setUpdatedAt(Instant updatedAt) {
     this.updatedAt = updatedAt;
   }
 
-  public LocalDateTime getDueDate() {
+  public LocalDate getDueDate() {
     return dueDate;
   }
 
-  public void setDueDate(LocalDateTime dueDate) {
+  public void setDueDate(LocalDate dueDate) {
     this.dueDate = dueDate;
   }
 
   @PrePersist
   void initializeCreatedAt() {
     if (createdAt == null) {
-      createdAt = LocalDateTime.now();
+      createdAt = Instant.now();
     }
   }
 }

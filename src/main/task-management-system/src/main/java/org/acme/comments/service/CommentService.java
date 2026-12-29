@@ -4,7 +4,11 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.transaction.Transactional;
 import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.NotFoundException;
+import jakarta.ws.rs.WebApplicationException;
+import jakarta.ws.rs.core.Response;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 import org.acme.comments.dto.CommentPatchRequest;
 import org.acme.comments.dto.CommentRequest;
 import org.acme.comments.dto.CommentResponse;
@@ -42,7 +46,13 @@ public class CommentService {
 
   @Transactional
   public List<CommentResponse> getAll() {
-    return commentRepository.findRootComments().stream().map(CommentResponse::from).toList();
+    return toThreads(commentRepository.findAll());
+  }
+
+  @Transactional
+  public List<CommentResponse> getByTask(Long taskId) {
+    Task task = findTask(taskId);
+    return toThreads(commentRepository.findAllByTaskId(task.getTaskId()));
   }
 
   @Transactional
@@ -93,9 +103,34 @@ public class CommentService {
     return CommentResponse.from(comment);
   }
 
+  /** Deletes the replies as well, unless someone else wrote one of them. */
   @Transactional
   public void delete(Long commentId) {
-    commentRepository.delete(findComment(commentId));
+    Comment comment = findComment(commentId);
+    if (hasReplyByOthers(comment, comment.getAuthor())) {
+      throw new WebApplicationException(
+          "Others have replied to this comment, so it cannot be deleted", Response.Status.CONFLICT);
+    }
+    commentRepository.delete(comment);
+  }
+
+  private boolean hasReplyByOthers(Comment comment, User author) {
+    return comment.getReplies().stream()
+        .anyMatch(reply ->
+            !reply.getAuthor().getUserId().equals(author.getUserId())
+                || hasReplyByOthers(reply, author));
+  }
+
+  /** Nests replies in memory, instead of querying the replies of every single comment. */
+  private List<CommentResponse> toThreads(List<Comment> comments) {
+    Map<Long, List<Comment>> repliesByParent =
+        comments.stream()
+            .filter(comment -> comment.getParent() != null)
+            .collect(Collectors.groupingBy(comment -> comment.getParent().getCommentId()));
+    return comments.stream()
+        .filter(comment -> comment.getParent() == null)
+        .map(comment -> CommentResponse.from(comment, repliesByParent))
+        .toList();
   }
 
   private Comment findComment(Long commentId) {

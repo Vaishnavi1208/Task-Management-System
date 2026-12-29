@@ -22,8 +22,9 @@ These instructions apply to this repository, including the Quarkus service in
   when changing established code.
 - Put write transaction boundaries on service methods with `@Transactional`.
 - Use PostgreSQL as the database and Hibernate ORM/JPA for persistence.
-- Use Hibernate schema management based on entity mappings; do not add a
-  migration tool or migration scripts unless requested. Avoid destructive
+- Change the schema with a new Flyway script in `db/migration`, and never edit
+  a script that was already released. Hibernate only validates that the entity
+  mappings fit, so change both together. Avoid destructive
   schema actions such as drop-and-create, and call out schema changes and their
   deployment impact.
 

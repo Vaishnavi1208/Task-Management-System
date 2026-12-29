@@ -12,14 +12,29 @@ import io.restassured.http.ContentType;
 import jakarta.inject.Inject;
 import java.time.LocalDate;
 import java.util.UUID;
+import org.acme.auth.AuthTestSupport;
 import org.acme.sprint.dto.SprintDto;
 import org.acme.sprint.entity.Sprint;
 import org.acme.sprint.entity.SprintStatus;
 import org.acme.sprint.service.SprintService;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 @QuarkusTest
 class SprintControllerTest {
+
+  @Inject AuthTestSupport auth;
+
+  @BeforeEach
+  void signIn() {
+    auth.signInAsNewUser();
+  }
+
+  @AfterEach
+  void signOut() {
+    auth.signOut();
+  }
 
   @Inject SprintService sprintService;
 

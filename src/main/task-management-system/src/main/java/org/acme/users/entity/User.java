@@ -6,6 +6,7 @@ import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.Index;
 import jakarta.persistence.ManyToMany;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
@@ -17,14 +18,18 @@ import org.acme.comments.entity.Comment;
 import org.acme.task.entity.Task;
 
 @Entity
-@Table(name = "users", schema = "public")
+@Table(
+    name = "users",
+    schema = "public",
+    indexes = @Index(name = "uk_users_username", columnList = "username", unique = true))
 public class User {
 
   @Id
   @GeneratedValue(strategy = GenerationType.IDENTITY)
   private Long userId;
 
-  @Column(nullable = false, unique = true)
+  // Unique through the index above.
+  @Column(nullable = false)
   private String username;
 
   @Column(nullable = false)
@@ -32,6 +37,10 @@ public class User {
 
   @Column(nullable = false)
   private boolean active = true;
+
+  /** Only tokens issued for the current version are valid. */
+  @Column(nullable = false)
+  private int tokenVersion;
 
   @OneToMany(mappedBy = "creator")
   private List<Task> createdTasks = new ArrayList<>();
@@ -73,6 +82,16 @@ public class User {
 
   public void setPassword(String password) {
     this.password = password;
+  }
+
+  /** Also ends the sessions that were started with the previous password. */
+  public void changePassword(String passwordHash) {
+    this.password = passwordHash;
+    this.tokenVersion++;
+  }
+
+  public int getTokenVersion() {
+    return tokenVersion;
   }
 
   public boolean isActive() {

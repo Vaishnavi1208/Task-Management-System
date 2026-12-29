@@ -25,6 +25,10 @@ public class BacklogRepository {
   }
 
   public void delete(Backlog backlog) {
+    entityManager
+        .createNativeQuery("DELETE FROM public.boards_tasks WHERE boards_board_id = :boardId")
+        .setParameter("boardId", backlog.getBoardId())
+        .executeUpdate();
     entityManager.remove(backlog);
   }
 }

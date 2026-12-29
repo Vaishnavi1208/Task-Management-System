@@ -31,7 +31,7 @@ public class Board {
   @Column(nullable = false)
   private String name;
 
-  @ManyToMany(fetch = FetchType.LAZY)
+  @ManyToMany(mappedBy = "boards", fetch = FetchType.LAZY)
   private Set<Task> tasks = new HashSet<>();
 
   protected Board() {}

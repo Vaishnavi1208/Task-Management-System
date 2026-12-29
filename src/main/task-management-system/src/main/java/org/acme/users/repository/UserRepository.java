@@ -27,6 +27,15 @@ public class UserRepository {
         .findFirst();
   }
 
+  public Optional<User> findActiveByUsername(String username) {
+    return entityManager
+        .createQuery(
+            "SELECT u FROM User u WHERE u.username = :username AND u.active = true", User.class)
+        .setParameter("username", username)
+        .getResultStream()
+        .findFirst();
+  }
+
   public List<User> findAll() {
     return entityManager
         .createQuery("SELECT u FROM User u WHERE u.active = true ORDER BY u.userId", User.class)

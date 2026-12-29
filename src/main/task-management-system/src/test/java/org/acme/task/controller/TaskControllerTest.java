@@ -8,11 +8,26 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.quarkus.test.junit.QuarkusTest;
 import jakarta.inject.Inject;
+import org.acme.auth.AuthTestSupport;
 import org.acme.task.dto.TaskPatchRequest;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 @QuarkusTest
 class TaskControllerTest {
+
+  @Inject AuthTestSupport auth;
+
+  @BeforeEach
+  void signIn() {
+    auth.signInAsNewUser();
+  }
+
+  @AfterEach
+  void signOut() {
+    auth.signOut();
+  }
 
   @Inject ObjectMapper objectMapper;
 

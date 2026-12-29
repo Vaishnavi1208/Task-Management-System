@@ -1,7 +1,7 @@
 package org.acme.task.dto;
 
-import java.time.LocalDateTime;
-
+import java.time.Instant;
+import java.time.LocalDate;
 import org.acme.task.entity.Task;
 import org.acme.task.entity.TaskStatus;
 
@@ -14,8 +14,8 @@ public class TaskResponse {
   private Long creatorId;
   private Long assigneeIds[];
   private Long boardIds[];
-  private LocalDateTime createdAt;
-  private LocalDateTime dueDate;
+  private Instant createdAt;
+  private LocalDate dueDate;
 
   public TaskResponse() {}
 
@@ -27,8 +27,8 @@ public class TaskResponse {
       Long creatorId,
       Long assigneeIds[],
       Long boardIds[],
-      LocalDateTime createdAt,
-      LocalDateTime dueDate) {
+      Instant createdAt,
+      LocalDate dueDate) {
     this.taskId = taskId;
     this.title = title;
     this.description = description;
@@ -85,11 +85,11 @@ public class TaskResponse {
     return boardIds;
   }
 
-  public LocalDateTime getCreatedAt() {
+  public Instant getCreatedAt() {
     return createdAt;
   }
 
-  public LocalDateTime getDueDate() {
+  public LocalDate getDueDate() {
     return dueDate;
   }
 }

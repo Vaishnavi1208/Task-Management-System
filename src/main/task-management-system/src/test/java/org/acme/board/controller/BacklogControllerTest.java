@@ -12,11 +12,26 @@ import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
 import jakarta.inject.Inject;
 import java.util.UUID;
+import org.acme.auth.AuthTestSupport;
 import org.acme.board.service.BacklogService;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 @QuarkusTest
 class BacklogControllerTest {
+
+  @Inject AuthTestSupport auth;
+
+  @BeforeEach
+  void signIn() {
+    auth.signInAsNewUser();
+  }
+
+  @AfterEach
+  void signOut() {
+    auth.signOut();
+  }
 
   @Inject BacklogService backlogService;
 

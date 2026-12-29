@@ -1,12 +1,18 @@
 package org.acme.sprint.dto;
 
+import jakarta.validation.constraints.Size;
 import java.time.LocalDate;
 import org.acme.sprint.entity.SprintStatus;
 
 public class SprintDto {
   private Long sprintId;
+
+  @Size(max = 255, message = "must not be longer than {max} characters")
   private String name;
+
+  @Size(max = 255, message = "must not be longer than {max} characters")
   private String goal;
+
   private LocalDate startDate;
   private LocalDate endDate;
   private SprintStatus status;
