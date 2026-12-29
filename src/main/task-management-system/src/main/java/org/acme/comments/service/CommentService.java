@@ -46,6 +46,14 @@ public class CommentService {
   }
 
   @Transactional
+  public List<CommentResponse> getByTask(Long taskId) {
+    Task task = findTask(taskId);
+    return commentRepository.findRootCommentsByTaskId(task.getTaskId()).stream()
+        .map(CommentResponse::from)
+        .toList();
+  }
+
+  @Transactional
   public CommentResponse update(Long commentId, CommentRequest request) {
     validateRequest(request);
     Comment comment = findComment(commentId);

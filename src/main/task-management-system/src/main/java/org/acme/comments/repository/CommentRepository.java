@@ -29,6 +29,16 @@ public class CommentRepository {
         .getResultList();
   }
 
+  public List<Comment> findRootCommentsByTaskId(Long taskId) {
+    return entityManager
+        .createQuery(
+            "SELECT c FROM Comment c WHERE c.parent IS NULL AND c.task.taskId = :taskId "
+                + "ORDER BY c.commentId",
+            Comment.class)
+        .setParameter("taskId", taskId)
+        .getResultList();
+  }
+
   public Optional<User> findActiveAuthorById(Long authorId) {
     return entityManager
         .createQuery(

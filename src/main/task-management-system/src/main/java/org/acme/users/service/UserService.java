@@ -43,6 +43,11 @@ public class UserService {
   }
 
   @Transactional
+  public boolean isActive(Long userId) {
+    return userRepository.findById(userId).isPresent();
+  }
+
+  @Transactional
   public UserResponse update(Long userId, UserRequest request) {
     validateRequest(request);
     User user = findUser(userId);

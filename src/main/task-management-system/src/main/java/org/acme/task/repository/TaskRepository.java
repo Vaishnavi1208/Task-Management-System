@@ -41,6 +41,15 @@ public class TaskRepository {
         .getResultList();
   }
 
+  public List<Task> findAllByAssigneeId(Long assigneeId) {
+    return entityManager
+        .createQuery(
+            "SELECT DISTINCT t FROM Task t JOIN t.assignees a WHERE a.userId = :assigneeId",
+            Task.class)
+        .setParameter("assigneeId", assigneeId)
+        .getResultList();
+  }
+
   public Task findById(Long taskId) {
     return entityManager.find(Task.class, taskId);
   }

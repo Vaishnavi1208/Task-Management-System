@@ -1,5 +1,6 @@
 package org.acme.task.controller;
 
+import io.quarkus.security.Authenticated;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DELETE;
@@ -10,8 +11,10 @@ import jakarta.ws.rs.PUT;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
+import org.acme.auth.security.CurrentUser;
 import org.acme.task.dto.TaskPatchRequest;
 import org.acme.task.dto.TaskRequest;
 import org.acme.task.service.TaskService;
@@ -19,13 +22,27 @@ import org.acme.task.service.TaskService;
 @Path("/tasks")
 @Consumes(MediaType.APPLICATION_JSON)
 @Produces(MediaType.APPLICATION_JSON)
+@Authenticated
 public class TaskController {
 
   @Inject private TaskService taskService;
+  @Inject CurrentUser currentUser;
 
   @POST
   public Response createTask(TaskRequest taskRequest) {
+    if (taskRequest != null) {
+      if (taskRequest.getCreatorId() == null) {
+        taskRequest.setCreatorId(currentUser.getId());
+      }
+      currentUser.requireId(
+          taskRequest.getCreatorId(), "Tasks can only be created as the signed-in user");
+    }
     return Response.status(Response.Status.CREATED).entity(taskService.create(taskRequest)).build();
+  }
+
+  @GET
+  public Response findTasks(@QueryParam("assigneeId") Long assigneeId) {
+    return Response.ok(taskService.find(assigneeId)).build();
   }
 
   @GET

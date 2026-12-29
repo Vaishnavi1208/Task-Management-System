@@ -8,7 +8,6 @@ import java.time.LocalDateTime;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-
 import org.acme.board.entity.Backlog;
 import org.acme.board.entity.Board;
 import org.acme.sprint.entity.Sprint;
@@ -58,6 +57,16 @@ public class TaskService {
     return taskRepository.findAllByBoardId(boardId).stream().map(TaskResponse::from).toList();
   }
 
+  /** Returns every task, or only the tasks assigned to the given user. */
+  @Transactional
+  public List<TaskResponse> find(Long assigneeId) {
+    if (assigneeId == null) {
+      return taskRepository.findAll().stream().map(TaskResponse::from).toList();
+    }
+    validateId(assigneeId, "assigneeId");
+    return taskRepository.findAllByAssigneeId(assigneeId).stream().map(TaskResponse::from).toList();
+  }
+
   @Transactional
   public TaskResponse getById(Long taskId) {
     return TaskResponse.from(findTaskById(taskId));
@@ -93,6 +102,7 @@ public class TaskService {
   public TaskResponse delete(Long taskId) {
     Task task = findTaskById(taskId);
     TaskResponse response = TaskResponse.from(task);
+    removeFromBoards(task);
     taskRepository.delete(task);
     return response;
   }
@@ -215,11 +225,16 @@ public class TaskService {
   }
 
   private void replaceBoards(Task task, Set<Board> boards) {
+    removeFromBoards(task);
+    associateBoards(task, boards);
+  }
+
+  /** Boards own the relationship, so their side has to be cleared for the join rows to go. */
+  private void removeFromBoards(Task task) {
     for (Board previousBoard : new HashSet<>(task.getBoards())) {
       previousBoard.getTasks().remove(task);
     }
     task.getBoards().clear();
-    associateBoards(task, boards);
   }
 
   private void associateBoards(Task task, Set<Board> boards) {

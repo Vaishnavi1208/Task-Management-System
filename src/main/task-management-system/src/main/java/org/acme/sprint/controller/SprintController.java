@@ -1,5 +1,6 @@
 package org.acme.sprint.controller;
 
+import io.quarkus.security.Authenticated;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DELETE;
@@ -21,6 +22,7 @@ import org.acme.sprint.service.SprintService;
 @Path("/sprints")
 @Consumes(MediaType.APPLICATION_JSON)
 @Produces(MediaType.APPLICATION_JSON)
+@Authenticated
 public class SprintController {
 
   @Inject SprintService sprintService;
