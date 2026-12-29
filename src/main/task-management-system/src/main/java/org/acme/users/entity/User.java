@@ -6,6 +6,7 @@ import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.Index;
 import jakarta.persistence.ManyToMany;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
@@ -17,14 +18,19 @@ import org.acme.comments.entity.Comment;
 import org.acme.task.entity.Task;
 
 @Entity
-@Table(name = "users", schema = "public")
+@Table(
+    name = "users",
+    schema = "public",
+    indexes = @Index(name = "uk_users_username", columnList = "username", unique = true))
 public class User {
 
   @Id
   @GeneratedValue(strategy = GenerationType.IDENTITY)
   private Long userId;
 
-  @Column(nullable = false, unique = true)
+  // Unique through the index above: schema updates add an index to an existing table, but not a
+  // constraint.
+  @Column(nullable = false)
   private String username;
 
   @Column(nullable = false)

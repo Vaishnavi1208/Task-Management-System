@@ -5,6 +5,8 @@ import jakarta.transaction.Transactional;
 import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.NotFoundException;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 import org.acme.comments.dto.CommentPatchRequest;
 import org.acme.comments.dto.CommentRequest;
 import org.acme.comments.dto.CommentResponse;
@@ -42,15 +44,13 @@ public class CommentService {
 
   @Transactional
   public List<CommentResponse> getAll() {
-    return commentRepository.findRootComments().stream().map(CommentResponse::from).toList();
+    return toThreads(commentRepository.findAll());
   }
 
   @Transactional
   public List<CommentResponse> getByTask(Long taskId) {
     Task task = findTask(taskId);
-    return commentRepository.findRootCommentsByTaskId(task.getTaskId()).stream()
-        .map(CommentResponse::from)
-        .toList();
+    return toThreads(commentRepository.findAllByTaskId(task.getTaskId()));
   }
 
   @Transactional
@@ -104,6 +104,18 @@ public class CommentService {
   @Transactional
   public void delete(Long commentId) {
     commentRepository.delete(findComment(commentId));
+  }
+
+  /** Nests replies in memory, instead of querying the replies of every single comment. */
+  private List<CommentResponse> toThreads(List<Comment> comments) {
+    Map<Long, List<Comment>> repliesByParent =
+        comments.stream()
+            .filter(comment -> comment.getParent() != null)
+            .collect(Collectors.groupingBy(comment -> comment.getParent().getCommentId()));
+    return comments.stream()
+        .filter(comment -> comment.getParent() == null)
+        .map(comment -> CommentResponse.from(comment, repliesByParent))
+        .toList();
   }
 
   private Comment findComment(Long commentId) {

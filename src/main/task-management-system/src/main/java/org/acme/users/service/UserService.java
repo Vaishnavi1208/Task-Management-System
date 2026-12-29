@@ -13,6 +13,7 @@ import org.acme.users.dto.UserRequest;
 import org.acme.users.dto.UserResponse;
 import org.acme.users.entity.User;
 import org.acme.users.repository.UserRepository;
+import org.hibernate.exception.ConstraintViolationException;
 
 @ApplicationScoped
 public class UserService {
@@ -30,7 +31,12 @@ public class UserService {
     ensureUsernameAvailable(username);
 
     User user = new User(username, BcryptUtil.bcryptHash(request.getPassword()));
-    userRepository.save(user);
+    try {
+      userRepository.save(user);
+    } catch (ConstraintViolationException exception) {
+      // Someone else took the name since the check above.
+      throw usernameInUse();
+    }
     return UserResponse.from(user);
   }
 
@@ -110,14 +116,18 @@ public class UserService {
 
   private void ensureUsernameAvailable(String username) {
     if (userRepository.existsByUsername(username)) {
-      throw new WebApplicationException("Username is already in use", Response.Status.CONFLICT);
+      throw usernameInUse();
     }
+  }
+
+  private static WebApplicationException usernameInUse() {
+    return new WebApplicationException("Username is already in use", Response.Status.CONFLICT);
   }
 
   private void ensureUsernameAvailable(String username, User currentUser) {
     if (!username.equals(currentUser.getUsername())
         && userRepository.existsByUsernameAndUserIdNot(username, currentUser.getUserId())) {
-      throw new WebApplicationException("Username is already in use", Response.Status.CONFLICT);
+      throw usernameInUse();
     }
   }
 }

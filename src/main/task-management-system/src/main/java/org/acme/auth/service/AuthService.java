@@ -3,7 +3,6 @@ package org.acme.auth.service;
 import io.quarkus.elytron.security.common.BcryptUtil;
 import io.smallrye.jwt.build.Jwt;
 import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.transaction.Transactional;
 import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.WebApplicationException;
 import jakarta.ws.rs.core.Response;
@@ -22,7 +21,10 @@ public class AuthService {
     this.userRepository = userRepository;
   }
 
-  @Transactional
+  /**
+   * Has no transaction on purpose: checking the password is slow, and would keep a database
+   * connection busy meanwhile.
+   */
   public LoginResponse login(LoginRequest request) {
     if (request == null
         || request.getUsername() == null

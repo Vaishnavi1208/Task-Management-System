@@ -22,18 +22,19 @@ public class CommentRepository {
     return Optional.ofNullable(entityManager.find(Comment.class, commentId));
   }
 
-  public List<Comment> findRootComments() {
+  /** Comments and replies alike, in the order in which they were written. */
+  public List<Comment> findAll() {
     return entityManager
-        .createQuery(
-            "SELECT c FROM Comment c WHERE c.parent IS NULL ORDER BY c.commentId", Comment.class)
+        .createQuery("SELECT c FROM Comment c ORDER BY c.createdAt, c.commentId", Comment.class)
         .getResultList();
   }
 
-  public List<Comment> findRootCommentsByTaskId(Long taskId) {
+  /** Comments and replies alike, in the order in which they were written. */
+  public List<Comment> findAllByTaskId(Long taskId) {
     return entityManager
         .createQuery(
-            "SELECT c FROM Comment c WHERE c.parent IS NULL AND c.task.taskId = :taskId "
-                + "ORDER BY c.commentId",
+            "SELECT c FROM Comment c WHERE c.task.taskId = :taskId "
+                + "ORDER BY c.createdAt, c.commentId",
             Comment.class)
         .setParameter("taskId", taskId)
         .getResultList();

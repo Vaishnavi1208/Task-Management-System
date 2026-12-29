@@ -19,6 +19,7 @@ import org.acme.task.entity.TaskStatus;
 import org.acme.task.repository.TaskRepository;
 import org.acme.users.entity.User;
 import org.acme.users.repository.UserRepository;
+import org.hibernate.Hibernate;
 
 @ApplicationScoped
 public class TaskService {
@@ -229,17 +230,22 @@ public class TaskService {
     associateBoards(task, boards);
   }
 
-  /** Boards own the relationship, so their side has to be cleared for the join rows to go. */
+  // The board side only mirrors the relationship. Keep it in step when it is in memory already, but
+  // do not load a whole board for it.
   private void removeFromBoards(Task task) {
-    for (Board previousBoard : new HashSet<>(task.getBoards())) {
-      previousBoard.getTasks().remove(task);
+    for (Board previousBoard : task.getBoards()) {
+      if (Hibernate.isInitialized(previousBoard.getTasks())) {
+        previousBoard.getTasks().remove(task);
+      }
     }
     task.getBoards().clear();
   }
 
   private void associateBoards(Task task, Set<Board> boards) {
     for (Board board : boards) {
-      board.getTasks().add(task);
+      if (Hibernate.isInitialized(board.getTasks())) {
+        board.getTasks().add(task);
+      }
       task.getBoards().add(board);
     }
   }

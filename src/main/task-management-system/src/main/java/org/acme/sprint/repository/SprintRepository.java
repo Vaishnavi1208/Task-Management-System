@@ -24,6 +24,10 @@ public class SprintRepository {
   }
 
   public void delete(Sprint sprint) {
+    entityManager
+        .createNativeQuery("DELETE FROM public.boards_tasks WHERE boards_board_id = :boardId")
+        .setParameter("boardId", sprint.getBoardId())
+        .executeUpdate();
     entityManager.remove(sprint);
   }
 }

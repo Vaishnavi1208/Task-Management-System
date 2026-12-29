@@ -7,6 +7,7 @@ import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.Index;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
@@ -20,7 +21,13 @@ import org.acme.task.entity.Task;
 import org.acme.users.entity.User;
 
 @Entity
-@Table(name = "comments", schema = "public")
+@Table(
+    name = "comments",
+    schema = "public",
+    indexes = {
+      @Index(name = "idx_comments_task", columnList = "task_id"),
+      @Index(name = "idx_comments_parent", columnList = "parent_comment_id")
+    })
 public class Comment {
 
   @Id
