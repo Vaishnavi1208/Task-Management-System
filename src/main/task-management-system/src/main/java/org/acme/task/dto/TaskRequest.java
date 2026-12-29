@@ -1,7 +1,7 @@
 package org.acme.task.dto;
 
 import jakarta.validation.constraints.Size;
-import java.time.LocalDateTime;
+import java.time.LocalDate;
 import org.acme.task.entity.TaskStatus;
 
 public class TaskRequest {
@@ -15,7 +15,7 @@ public class TaskRequest {
   private Long creatorId;
   private Long assigneeIds[];
   private Long boardIds[];
-  private LocalDateTime dueDate;
+  private LocalDate dueDate;
 
   public String getTitle() {
     return title;
@@ -65,11 +65,11 @@ public class TaskRequest {
     this.boardIds = boardIds;
   }
 
-  public LocalDateTime getDueDate() {
+  public LocalDate getDueDate() {
     return dueDate;
   }
 
-  public void setDueDate(LocalDateTime dueDate) {
+  public void setDueDate(LocalDate dueDate) {
     this.dueDate = dueDate;
   }
 }

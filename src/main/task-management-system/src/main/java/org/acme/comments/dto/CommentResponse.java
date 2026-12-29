@@ -1,6 +1,6 @@
 package org.acme.comments.dto;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import org.acme.comments.entity.Comment;
@@ -11,7 +11,7 @@ public class CommentResponse {
   private final String content;
   private final Long authorId;
   private final Long taskId;
-  private final LocalDateTime createdAt;
+  private final Instant createdAt;
   private final Long parentCommentId;
   private final List<CommentResponse> replies;
 
@@ -20,7 +20,7 @@ public class CommentResponse {
       String content,
       Long authorId,
       Long taskId,
-      LocalDateTime createdAt,
+      Instant createdAt,
       Long parentCommentId,
       List<CommentResponse> replies) {
     this.commentId = commentId;
@@ -72,7 +72,7 @@ public class CommentResponse {
     return taskId;
   }
 
-  public LocalDateTime getCreatedAt() {
+  public Instant getCreatedAt() {
     return createdAt;
   }
 

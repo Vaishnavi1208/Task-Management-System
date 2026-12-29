@@ -3,6 +3,8 @@ package org.acme.task.dto;
 import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.DefaultValue;
 import jakarta.ws.rs.QueryParam;
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 import java.util.Arrays;
 import java.util.Locale;
 import java.util.stream.Collectors;
@@ -41,6 +43,10 @@ public class TaskSearch {
   @QueryParam("due")
   String due;
 
+  /** The day it is for the user, because the server may be in another time zone. */
+  @QueryParam("today")
+  String today;
+
   /** False leaves out finished tasks of completed sprints. */
   @QueryParam("archived")
   @DefaultValue("true")
@@ -76,6 +82,17 @@ public class TaskSearch {
 
   public DueFilter due() {
     return choice("due", due, DueFilter.class);
+  }
+
+  public LocalDate today() {
+    if (isEmpty(today)) {
+      return LocalDate.now();
+    }
+    try {
+      return LocalDate.parse(today.trim());
+    } catch (DateTimeParseException exception) {
+      throw new BadRequestException("today must be a date such as 2026-12-31");
+    }
   }
 
   public boolean archived() {

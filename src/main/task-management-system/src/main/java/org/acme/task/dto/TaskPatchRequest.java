@@ -3,7 +3,7 @@ package org.acme.task.dto;
 import com.fasterxml.jackson.annotation.JsonSetter;
 import com.fasterxml.jackson.annotation.Nulls;
 import jakarta.validation.constraints.Size;
-import java.time.LocalDateTime;
+import java.time.LocalDate;
 import org.acme.task.entity.TaskStatus;
 
 public class TaskPatchRequest {
@@ -22,7 +22,7 @@ public class TaskPatchRequest {
   private boolean assigneeIdsPresent;
   private Long[] boardIds;
   private boolean boardIdsPresent;
-  private LocalDateTime dueDate;
+  private LocalDate dueDate;
   private boolean dueDatePresent;
 
   public String getTitle() {
@@ -95,12 +95,12 @@ public class TaskPatchRequest {
     return boardIdsPresent;
   }
 
-  public LocalDateTime getDueDate() {
+  public LocalDate getDueDate() {
     return dueDate;
   }
 
   @JsonSetter(value = "dueDate", nulls = Nulls.SET)
-  public void setDueDate(LocalDateTime dueDate) {
+  public void setDueDate(LocalDate dueDate) {
     this.dueDate = dueDate;
     this.dueDatePresent = true;
   }

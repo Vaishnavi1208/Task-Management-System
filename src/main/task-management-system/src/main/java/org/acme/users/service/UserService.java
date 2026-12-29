@@ -49,8 +49,11 @@ public class UserService {
   }
 
   @Transactional
-  public boolean isActive(Long userId) {
-    return userRepository.findById(userId).isPresent();
+  public boolean isTokenValid(Long userId, String tokenVersion) {
+    return userRepository
+        .findById(userId)
+        .filter(user -> String.valueOf(user.getTokenVersion()).equals(tokenVersion))
+        .isPresent();
   }
 
   @Transactional
@@ -61,7 +64,7 @@ public class UserService {
     ensureUsernameAvailable(username, user);
 
     user.setUsername(username);
-    user.setPassword(BcryptUtil.bcryptHash(request.getPassword()));
+    user.changePassword(BcryptUtil.bcryptHash(request.getPassword()));
     return UserResponse.from(user);
   }
 
@@ -80,7 +83,7 @@ public class UserService {
     }
     if (request.getPassword() != null) {
       validateField(request.getPassword(), "password");
-      user.setPassword(BcryptUtil.bcryptHash(request.getPassword()));
+      user.changePassword(BcryptUtil.bcryptHash(request.getPassword()));
     }
     return UserResponse.from(user);
   }

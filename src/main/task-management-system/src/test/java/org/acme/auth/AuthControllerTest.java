@@ -1,19 +1,25 @@
 package org.acme.auth;
 
 import static io.restassured.RestAssured.given;
+import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.not;
 
+import db.migration.V4__HashPlaintextPasswords;
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
 import io.restassured.response.Response;
 import io.restassured.specification.RequestSpecification;
 import jakarta.inject.Inject;
+import java.sql.Connection;
+import java.sql.SQLException;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import javax.sql.DataSource;
 import org.acme.comments.CommentTestData;
 import org.acme.users.entity.User;
 import org.junit.jupiter.api.AfterEach;
@@ -26,6 +32,7 @@ class AuthControllerTest {
 
   @Inject AuthTestSupport auth;
   @Inject CommentTestData testData;
+  @Inject DataSource dataSource;
 
   @AfterEach
   void signOut() {
@@ -86,6 +93,92 @@ class AuthControllerTest {
     given().get("/auth/me").then().statusCode(200);
     given().delete("/users/" + user.getUserId()).then().statusCode(204);
     given().get("/tasks").then().statusCode(401);
+  }
+
+  @Test
+  void aStaleTokenDoesNotGetInTheWayOfSigningIn() {
+    User user = auth.createUser("password");
+
+    json(Map.of("username", user.getUsername(), "password", "password"))
+        .header("Authorization", "Bearer stale")
+        .post("/auth/login")
+        .then()
+        .statusCode(200);
+    json(Map.of("username", "signup-" + UUID.randomUUID(), "password", "password"))
+        .header("Authorization", "Bearer stale")
+        .post("/users")
+        .then()
+        .statusCode(201);
+  }
+
+  @Test
+  void changingThePasswordEndsEarlierSessions() {
+    User user = auth.signInAsNewUser();
+    String account = "/users/" + user.getUserId();
+
+    json(Map.of("username", user.getUsername())).patch(account).then().statusCode(200);
+    given().get("/auth/me").then().statusCode(200);
+    json(Map.of("password", "new-password")).patch(account).then().statusCode(200);
+    given().get("/auth/me").then().statusCode(401);
+
+    auth.signOut();
+    String token =
+        json(Map.of("username", user.getUsername(), "password", "new-password"))
+            .post("/auth/login")
+            .then()
+            .statusCode(200)
+            .extract()
+            .path("token");
+    given().header("Authorization", "Bearer " + token).get("/auth/me").then().statusCode(200);
+  }
+
+  @Test
+  void hashesPasswordsThatWereStoredAsTyped() throws SQLException {
+    User old = auth.createUser("unused");
+    User current = auth.createUser("password");
+    auth.storePassword(old.getUserId(), "typed-password");
+    RequestSpecification login =
+        json(Map.of("username", old.getUsername(), "password", "typed-password"));
+    login.post("/auth/login").then().statusCode(401);
+
+    try (Connection connection = dataSource.getConnection()) {
+      V4__HashPlaintextPasswords.hashPlaintextPasswords(connection);
+    }
+
+    login.post("/auth/login").then().statusCode(200);
+    json(Map.of("username", current.getUsername(), "password", "password"))
+        .post("/auth/login")
+        .then()
+        .statusCode(200);
+  }
+
+  @Test
+  void commentsThatOthersRepliedToCannotBeDeleted() {
+    CommentTestData.Ids ids = testData.createAuthorAndTask();
+    auth.signInAs(ids.authorId());
+    int comment = comment(ids.taskId(), null);
+    int ownReply = comment(ids.taskId(), comment);
+    User other = auth.signInAsNewUser();
+    int othersReply = comment(ids.taskId(), ownReply);
+
+    auth.signInAs(ids.authorId());
+    given()
+        .delete("/comments/" + comment)
+        .then()
+        .statusCode(409)
+        .body("message", containsString("Others have replied"));
+    given().get("/comments/" + othersReply).then().statusCode(200);
+
+    auth.signInAs(other.getUserId());
+    given().delete("/comments/" + othersReply).then().statusCode(204);
+    auth.signInAs(ids.authorId());
+    given().delete("/comments/" + comment).then().statusCode(204);
+  }
+
+  private int comment(Long taskId, Integer parentId) {
+    Map<String, Object> body = new HashMap<>(Map.of("content", "text", "taskId", taskId));
+    body.put("parentCommentId", parentId);
+    return json(body).post("/comments").then().statusCode(201).extract().path("commentId");
   }
 
   @Test

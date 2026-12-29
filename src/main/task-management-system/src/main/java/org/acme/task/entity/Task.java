@@ -17,7 +17,8 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
-import java.time.LocalDateTime;
+import java.time.Instant;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -73,11 +74,11 @@ public class Task {
   private List<Comment> comments = new ArrayList<>();
 
   @Column(nullable = false, updatable = false)
-  private LocalDateTime createdAt;
+  private Instant createdAt;
 
-  private LocalDateTime updatedAt;
+  private Instant updatedAt;
 
-  private LocalDateTime dueDate;
+  private LocalDate dueDate;
 
   // Constructors
   public Task() {}
@@ -88,9 +89,9 @@ public class Task {
       TaskStatus status,
       Set<User> assignees,
       User creator,
-      LocalDateTime createdAt,
-      LocalDateTime updatedAt,
-      LocalDateTime dueDate) {
+      Instant createdAt,
+      Instant updatedAt,
+      LocalDate dueDate) {
     this.title = title;
     this.description = description;
     this.status = Objects.requireNonNull(status, "status");
@@ -162,34 +163,34 @@ public class Task {
     this.comments = comments;
   }
 
-  public LocalDateTime getCreatedAt() {
+  public Instant getCreatedAt() {
     return createdAt;
   }
 
-  public void setCreatedAt(LocalDateTime createdAt) {
+  public void setCreatedAt(Instant createdAt) {
     this.createdAt = createdAt;
   }
 
-  public LocalDateTime getUpdatedAt() {
+  public Instant getUpdatedAt() {
     return updatedAt;
   }
 
-  public void setUpdatedAt(LocalDateTime updatedAt) {
+  public void setUpdatedAt(Instant updatedAt) {
     this.updatedAt = updatedAt;
   }
 
-  public LocalDateTime getDueDate() {
+  public LocalDate getDueDate() {
     return dueDate;
   }
 
-  public void setDueDate(LocalDateTime dueDate) {
+  public void setDueDate(LocalDate dueDate) {
     this.dueDate = dueDate;
   }
 
   @PrePersist
   void initializeCreatedAt() {
     if (createdAt == null) {
-      createdAt = LocalDateTime.now();
+      createdAt = Instant.now();
     }
   }
 }

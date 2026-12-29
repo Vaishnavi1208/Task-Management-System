@@ -24,6 +24,11 @@ public class AuthTestSupport {
     return user;
   }
 
+  @Transactional
+  public void storePassword(Long userId, String storedValue) {
+    entityManager.find(User.class, userId).setPassword(storedValue);
+  }
+
   public User signInAsNewUser() {
     User user = createUser("password");
     signInAs(user.getUserId());
@@ -33,7 +38,7 @@ public class AuthTestSupport {
   public void signInAs(Long userId) {
     // The builder starts from the global specification, so drop the previous token first.
     signOut();
-    String token = Jwt.subject(userId.toString()).upn("test-user").sign();
+    String token = Jwt.subject(userId.toString()).upn("test-user").claim("ver", 0).sign();
     RestAssured.requestSpecification =
         new RequestSpecBuilder().addHeader("Authorization", "Bearer " + token).build();
   }

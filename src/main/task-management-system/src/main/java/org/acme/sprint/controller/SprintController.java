@@ -18,6 +18,7 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import java.util.List;
 import java.util.Map;
+import org.acme.sprint.dto.CompleteSprintRequest;
 import org.acme.sprint.dto.SprintDto;
 import org.acme.sprint.entity.Sprint;
 import org.acme.sprint.service.SprintService;
@@ -76,6 +77,16 @@ public class SprintController {
 
     return sprintService
         .partiallyUpdateSprint(sprintId, request)
+        .map(sprint -> Response.ok(toDto(sprint)).build())
+        .orElseThrow(() -> notFound());
+  }
+
+  @POST
+  @Path("/{sprintId}/complete")
+  public Response completeSprint(
+      @PathParam("sprintId") Long sprintId, CompleteSprintRequest request) {
+    return sprintService
+        .completeSprint(sprintId, request == null ? null : request.getMoveTo())
         .map(sprint -> Response.ok(toDto(sprint)).build())
         .orElseThrow(() -> notFound());
   }

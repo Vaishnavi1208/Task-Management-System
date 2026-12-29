@@ -8,12 +8,16 @@ import jakarta.ws.rs.WebApplicationException;
 import jakarta.ws.rs.core.Response;
 import org.acme.auth.dto.LoginRequest;
 import org.acme.auth.dto.LoginResponse;
+import org.acme.auth.security.CurrentTokenAugmentor;
 import org.acme.users.dto.UserResponse;
 import org.acme.users.entity.User;
 import org.acme.users.repository.UserRepository;
+import org.jboss.logging.Logger;
 
 @ApplicationScoped
 public class AuthService {
+
+  private static final Logger LOG = Logger.getLogger(AuthService.class);
 
   private final UserRepository userRepository;
 
@@ -36,15 +40,27 @@ public class AuthService {
     User user =
         userRepository
             .findActiveByUsername(request.getUsername().trim())
-            .filter(found -> BcryptUtil.matches(request.getPassword(), found.getPassword()))
+            .filter(found -> matches(request.getPassword(), found))
             .orElseThrow(() ->
                 new WebApplicationException(
                     "Invalid username or password", Response.Status.UNAUTHORIZED));
     return new LoginResponse(createToken(user), UserResponse.from(user));
   }
 
+  private boolean matches(String password, User user) {
+    try {
+      return BcryptUtil.matches(password, user.getPassword());
+    } catch (RuntimeException exception) {
+      LOG.errorf("The password hash of user %d cannot be read", user.getUserId());
+      return false;
+    }
+  }
+
   /** The issuer, lifespan and signing key come from the application configuration. */
   private String createToken(User user) {
-    return Jwt.subject(user.getUserId().toString()).upn(user.getUsername()).sign();
+    return Jwt.subject(user.getUserId().toString())
+        .upn(user.getUsername())
+        .claim(CurrentTokenAugmentor.VERSION_CLAIM, user.getTokenVersion())
+        .sign();
   }
 }

@@ -38,6 +38,10 @@ public class User {
   @Column(nullable = false)
   private boolean active = true;
 
+  /** Only tokens issued for the current version are valid. */
+  @Column(nullable = false)
+  private int tokenVersion;
+
   @OneToMany(mappedBy = "creator")
   private List<Task> createdTasks = new ArrayList<>();
 
@@ -78,6 +82,16 @@ public class User {
 
   public void setPassword(String password) {
     this.password = password;
+  }
+
+  /** Also ends the sessions that were started with the previous password. */
+  public void changePassword(String passwordHash) {
+    this.password = passwordHash;
+    this.tokenVersion++;
+  }
+
+  public int getTokenVersion() {
+    return tokenVersion;
   }
 
   public boolean isActive() {

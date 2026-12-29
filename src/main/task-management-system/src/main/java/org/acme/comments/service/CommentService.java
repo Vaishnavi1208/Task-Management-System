@@ -4,6 +4,8 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.transaction.Transactional;
 import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.NotFoundException;
+import jakarta.ws.rs.WebApplicationException;
+import jakarta.ws.rs.core.Response;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -101,9 +103,22 @@ public class CommentService {
     return CommentResponse.from(comment);
   }
 
+  /** Deletes the replies as well, unless someone else wrote one of them. */
   @Transactional
   public void delete(Long commentId) {
-    commentRepository.delete(findComment(commentId));
+    Comment comment = findComment(commentId);
+    if (hasReplyByOthers(comment, comment.getAuthor())) {
+      throw new WebApplicationException(
+          "Others have replied to this comment, so it cannot be deleted", Response.Status.CONFLICT);
+    }
+    commentRepository.delete(comment);
+  }
+
+  private boolean hasReplyByOthers(Comment comment, User author) {
+    return comment.getReplies().stream()
+        .anyMatch(reply ->
+            !reply.getAuthor().getUserId().equals(author.getUserId())
+                || hasReplyByOthers(reply, author));
   }
 
   /** Nests replies in memory, instead of querying the replies of every single comment. */

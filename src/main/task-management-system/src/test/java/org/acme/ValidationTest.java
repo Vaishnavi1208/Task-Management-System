@@ -92,6 +92,7 @@ class ValidationTest {
         refused("GET", "/tasks?due=soon", "", "due must be one of"),
         refused("GET", "/tasks?assigneeId=me", "", "assigneeId"),
         refused("GET", "/tasks?boardId=0", "", "boardId"),
+        refused("GET", "/tasks?today=now", "", "today must be a date"),
         refused("GET", "/tasks?archived=maybe", "", "archived"),
         refused("GET", "/comments?taskId=0", "", "Task ID"),
         refused(

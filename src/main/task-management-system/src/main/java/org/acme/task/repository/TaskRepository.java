@@ -4,7 +4,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.TypedQuery;
-import java.time.LocalDateTime;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -56,11 +56,11 @@ public class TaskRepository {
   }
 
   /** One page of the matching tasks, oldest first. */
-  public List<Task> search(TaskSearch search, LocalDateTime now) {
+  public List<Task> search(TaskSearch search) {
     // Finds the IDs first: assignees and boards load by repeating the query they belong to, and
     // that repetition would ignore the page limits.
     List<Long> ids =
-        createSearch("SELECT t.taskId", " ORDER BY t.taskId", Long.class, search, now)
+        createSearch("SELECT t.taskId", " ORDER BY t.taskId", Long.class, search)
             .setFirstResult(search.page() * search.size())
             .setMaxResults(search.size())
             .getResultList();
@@ -73,8 +73,8 @@ public class TaskRepository {
         .getResultList();
   }
 
-  public long count(TaskSearch search, LocalDateTime now) {
-    return createSearch("SELECT COUNT(t)", "", Long.class, search, now).getSingleResult();
+  public long count(TaskSearch search) {
+    return createSearch("SELECT COUNT(t)", "", Long.class, search).getSingleResult();
   }
 
   public Map<TaskStatus, Long> countByStatus() {
@@ -94,7 +94,8 @@ public class TaskRepository {
   }
 
   private <T> TypedQuery<T> createSearch(
-      String select, String order, Class<T> resultType, TaskSearch search, LocalDateTime now) {
+      String select, String order, Class<T> resultType, TaskSearch search) {
+    LocalDate today = search.today();
     List<String> conditions = new ArrayList<>();
     Map<String, Object> parameters = new HashMap<>();
     if (search.text() != null) {
@@ -133,14 +134,14 @@ public class TaskRepository {
     switch (search.due()) {
       case null -> {}
       case OVERDUE -> {
-        conditions.add("t.dueDate < :now AND t.status <> :done");
-        parameters.put("now", now);
+        conditions.add("t.dueDate < :today AND t.status <> :done");
+        parameters.put("today", today);
         parameters.put("done", TaskStatus.DONE);
       }
       case WEEK -> {
-        conditions.add("t.dueDate BETWEEN :now AND :weekAhead");
-        parameters.put("now", now);
-        parameters.put("weekAhead", now.plusDays(7));
+        conditions.add("t.dueDate BETWEEN :today AND :weekAhead");
+        parameters.put("today", today);
+        parameters.put("weekAhead", today.plusDays(7));
       }
       case NONE -> conditions.add("t.dueDate IS NULL");
     }

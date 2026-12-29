@@ -8,7 +8,7 @@ import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
 import io.restassured.specification.RequestSpecification;
 import jakarta.inject.Inject;
-import java.time.LocalDateTime;
+import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -96,7 +96,7 @@ class TaskSearchTest {
 
   @Test
   void filtersByStatusAssigneeAndDueDate() {
-    LocalDateTime now = LocalDateTime.now().withNano(0);
+    LocalDate now = LocalDate.now();
     int mine = create("mine", Map.of("assigneeIds", List.of(user.getUserId())));
     int late = create("late", Map.of("dueDate", now.minusDays(1).toString()));
     int lateButDone =
@@ -110,6 +110,8 @@ class TaskSearchTest {
     find("due=overdue", List.of(late));
     find("due=week", List.of(soon));
     find("due=none", List.of(mine));
+    find("due=overdue&today=" + now.minusDays(1), List.of());
+    find("due=week&today=" + now.plusDays(1), List.of(soon, later));
     find("due=overdue&archived=false&q=late&status=NEW&assigneeId=none", List.of(late));
   }
 

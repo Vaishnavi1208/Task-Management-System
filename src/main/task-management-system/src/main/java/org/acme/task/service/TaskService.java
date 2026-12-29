@@ -4,7 +4,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.transaction.Transactional;
 import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.NotFoundException;
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -46,7 +46,7 @@ public class TaskService {
     task.setDescription(taskRequest.getDescription());
     task.setStatus(taskRequest.getStatus() == null ? TaskStatus.NEW : taskRequest.getStatus());
     task.setCreator(creator);
-    task.setCreatedAt(LocalDateTime.now());
+    task.setCreatedAt(Instant.now());
     task.setDueDate(taskRequest.getDueDate());
     task.getAssignees().addAll(assignees);
     associateBoards(task, boards);
@@ -63,10 +63,9 @@ public class TaskService {
 
   @Transactional
   public TaskPage search(TaskSearch search) {
-    LocalDateTime now = LocalDateTime.now();
     List<TaskResponse> tasks =
-        taskRepository.search(search, now).stream().map(TaskResponse::from).toList();
-    return new TaskPage(tasks, search.page(), search.size(), taskRepository.count(search, now));
+        taskRepository.search(search).stream().map(TaskResponse::from).toList();
+    return new TaskPage(tasks, search.page(), search.size(), taskRepository.count(search));
   }
 
   @Transactional
@@ -92,7 +91,7 @@ public class TaskService {
     task.setDueDate(taskRequest.getDueDate());
     replaceAssignees(task, assignees);
     replaceBoards(task, boards);
-    task.setUpdatedAt(LocalDateTime.now());
+    task.setUpdatedAt(Instant.now());
     return TaskResponse.from(task);
   }
 
@@ -101,7 +100,7 @@ public class TaskService {
     Task task = findTaskById(taskId);
     validatePatchRequest(taskRequest);
     applyPatch(task, taskRequest);
-    task.setUpdatedAt(LocalDateTime.now());
+    task.setUpdatedAt(Instant.now());
     return TaskResponse.from(task);
   }
 

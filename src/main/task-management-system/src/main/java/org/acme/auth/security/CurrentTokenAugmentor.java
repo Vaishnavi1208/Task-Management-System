@@ -6,16 +6,20 @@ import io.quarkus.security.identity.SecurityIdentity;
 import io.quarkus.security.identity.SecurityIdentityAugmentor;
 import io.smallrye.mutiny.Uni;
 import jakarta.enterprise.context.ApplicationScoped;
+import java.util.Objects;
 import org.acme.users.service.UserService;
 import org.eclipse.microprofile.jwt.JsonWebToken;
 
-/** Rejects tokens that were issued to a user who has since been deactivated. */
+/** Rejects tokens of users who have since been deactivated or have changed their password. */
 @ApplicationScoped
-public class ActiveUserAugmentor implements SecurityIdentityAugmentor {
+public class CurrentTokenAugmentor implements SecurityIdentityAugmentor {
+
+  /** Claim that holds the version of the user's tokens. */
+  public static final String VERSION_CLAIM = "ver";
 
   private final UserService userService;
 
-  public ActiveUserAugmentor(UserService userService) {
+  public CurrentTokenAugmentor(UserService userService) {
     this.userService = userService;
   }
 
@@ -26,8 +30,9 @@ public class ActiveUserAugmentor implements SecurityIdentityAugmentor {
       return Uni.createFrom().item(identity);
     }
     return context.runBlocking(() -> {
-      if (!userService.isActive(Long.valueOf(token.getSubject()))) {
-        throw new AuthenticationFailedException("User is not active");
+      String version = Objects.toString(token.getClaim(VERSION_CLAIM), null);
+      if (!userService.isTokenValid(Long.valueOf(token.getSubject()), version)) {
+        throw new AuthenticationFailedException("The token is no longer valid");
       }
       return identity;
     });
