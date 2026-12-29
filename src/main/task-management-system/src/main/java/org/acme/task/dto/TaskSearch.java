@@ -8,7 +8,9 @@ import java.time.format.DateTimeParseException;
 import java.util.Arrays;
 import java.util.Locale;
 import java.util.stream.Collectors;
+import org.acme.task.entity.TaskPriority;
 import org.acme.task.entity.TaskStatus;
+import org.acme.task.entity.TaskType;
 
 /**
  * Query parameters of the task list. They are read as text, because a value of the wrong type would
@@ -39,6 +41,15 @@ public class TaskSearch {
 
   @QueryParam("status")
   String status;
+
+  @QueryParam("type")
+  String type;
+
+  @QueryParam("priority")
+  String priority;
+
+  @QueryParam("label")
+  String label;
 
   @QueryParam("due")
   String due;
@@ -78,6 +89,18 @@ public class TaskSearch {
 
   public TaskStatus status() {
     return choice("status", status, TaskStatus.class);
+  }
+
+  public TaskType type() {
+    return choice("type", type, TaskType.class);
+  }
+
+  public TaskPriority priority() {
+    return choice("priority", priority, TaskPriority.class);
+  }
+
+  public String label() {
+    return isEmpty(label) ? null : label.trim();
   }
 
   public DueFilter due() {

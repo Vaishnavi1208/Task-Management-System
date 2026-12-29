@@ -77,6 +77,12 @@ public class TaskRepository {
     return createSearch("SELECT COUNT(t)", "", Long.class, search).getSingleResult();
   }
 
+  public List<String> findLabels() {
+    return entityManager
+        .createQuery("SELECT DISTINCT l FROM Task t JOIN t.labels l ORDER BY l", String.class)
+        .getResultList();
+  }
+
   public Map<TaskStatus, Long> countByStatus() {
     return entityManager
         .createQuery("SELECT t.status, COUNT(t) FROM Task t GROUP BY t.status", Object[].class)
@@ -122,6 +128,18 @@ public class TaskRepository {
     if (search.status() != null) {
       conditions.add("t.status = :status");
       parameters.put("status", search.status());
+    }
+    if (search.type() != null) {
+      conditions.add("t.type = :type");
+      parameters.put("type", search.type());
+    }
+    if (search.priority() != null) {
+      conditions.add("t.priority = :priority");
+      parameters.put("priority", search.priority());
+    }
+    if (search.label() != null) {
+      conditions.add(":label MEMBER OF t.labels");
+      parameters.put("label", search.label().toLowerCase(Locale.ROOT));
     }
     if (!search.archived()) {
       conditions.add(

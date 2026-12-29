@@ -15,6 +15,7 @@ import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
+import java.util.Map;
 import org.acme.auth.security.CurrentUser;
 import org.acme.task.dto.TaskPatchRequest;
 import org.acme.task.dto.TaskRequest;
@@ -45,6 +46,12 @@ public class TaskController {
   @GET
   public Response findTasks(@BeanParam TaskSearch search) {
     return Response.ok(taskService.search(search)).build();
+  }
+
+  @GET
+  @Path("/labels")
+  public Response getLabels() {
+    return Response.ok(Map.of("data", taskService.getLabels())).build();
   }
 
   @GET

@@ -137,6 +137,7 @@ class QueryEfficiencyTest {
         List.of(
             "boards_tasks USING btree (tasks_taskid)",
             "task_assignees USING btree (user_id)",
+            "task_labels USING btree (label)",
             "comments USING btree (task_id)",
             "comments USING btree (parent_comment_id)")) {
       assertTrue(definitions.stream().anyMatch(d -> d.endsWith(column)), column);
@@ -177,7 +178,14 @@ class QueryEfficiencyTest {
 
   private int createTask(Integer... boards) {
     return json(Map.of(
-            "title", "task", "boardIds", boards, "assigneeIds", List.of(user.getUserId())))
+            "title",
+            "task",
+            "boardIds",
+            boards,
+            "labels",
+            List.of("a", "b"),
+            "assigneeIds",
+            List.of(user.getUserId())))
         .post("/tasks")
         .then()
         .statusCode(201)

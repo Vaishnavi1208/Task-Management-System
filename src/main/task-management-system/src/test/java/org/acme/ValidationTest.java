@@ -11,6 +11,8 @@ import jakarta.inject.Inject;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import org.acme.auth.AuthTestSupport;
 import org.acme.users.entity.User;
@@ -54,6 +56,10 @@ class ValidationTest {
   static Stream<Arguments> refusedRequests() {
     String longText = "\"" + TOO_LONG + "\"";
     String longDescription = "\"" + LONGEST_DESCRIPTION + "x\"";
+    String manyLabels =
+        IntStream.rangeClosed(1, 21)
+            .mapToObj(n -> "\"l" + n + "\"")
+            .collect(Collectors.joining(",", "[", "]"));
     return Stream.of(
         refused("POST", "/tasks", "{\"boardIds\":[%s],\"title\":" + longText + "}", "title"),
         refused(
@@ -71,6 +77,29 @@ class ValidationTest {
             "PATCH", "/tasks/{task}", "{\"description\":" + longDescription + "}", "description"),
         refused("PATCH", "/tasks/{task}", "{\"status\":\"LATER\"}", "status"),
         refused("PATCH", "/tasks/{task}", "{\"dueDate\":\"tomorrow\"}", "dueDate"),
+        refused("PATCH", "/tasks/{task}", "{\"type\":\"EPIC\"}", "type"),
+        refused("PATCH", "/tasks/{task}", "{\"storyPoints\":2.5}", "storyPoints"),
+        refused("PATCH", "/tasks/{task}", "{\"storyPoints\":100.9}", "storyPoints"),
+        refused("PATCH", "/tasks/{task}", "{\"priority\":1}", "priority"),
+        refused("PATCH", "/tasks/{task}", "{\"priority\":\"1\"}", "priority"),
+        refused("PATCH", "/tasks/{task}", "{\"type\":2}", "type"),
+        refused("PATCH", "/tasks/{task}", "{\"status\":4}", "status"),
+        refused("PATCH", "/tasks/{task}", "{\"boardIds\":[1.5]}", "boardIds"),
+        refused("POST", "/tasks", "{\"boardIds\":[%s],\"storyPoints\":2.5}", "storyPoints"),
+        refused("POST", "/tasks", "{\"boardIds\":[%s],\"priority\":1}", "priority"),
+        refused("PATCH", "/sprints/{sprint}", "{\"status\":2}", "status"),
+        refused("PATCH", "/tasks/{task}", "{\"type\":null}", "type cannot be null"),
+        refused("PATCH", "/tasks/{task}", "{\"priority\":null}", "priority cannot be null"),
+        refused("PATCH", "/tasks/{task}", "{\"storyPoints\":-1}", "storyPoints must not be less"),
+        refused("POST", "/tasks", "{\"boardIds\":[%s],\"storyPoints\":101}", "storyPoints"),
+        refused("PATCH", "/tasks/{task}", "{\"labels\":[\" \"]}", "labels must not be blank"),
+        refused("PATCH", "/tasks/{task}", "{\"labels\":[\"a,b\"]}", "commas"),
+        refused(
+            "PATCH",
+            "/tasks/{task}",
+            "{\"labels\":[\"" + "x".repeat(51) + "\"]}",
+            "longer than 50 characters"),
+        refused("PATCH", "/tasks/{task}", "{\"labels\":" + manyLabels + "}", "more than 20"),
         refused("PATCH", "/tasks/{task}", "{\"title\":", "JSON"),
         refused("POST", "/backlogs", "{\"name\":" + longText + "}", "name"),
         refused("POST", "/backlogs", "{\"name\":\" \"}", "name"),
@@ -89,6 +118,8 @@ class ValidationTest {
         refused("GET", "/tasks?page=-1", "", "page"),
         refused("GET", "/tasks?size=201", "", "from 1 to 200"),
         refused("GET", "/tasks?status=LATER", "", "NEW, OPEN, IN_PROGRESS, IN_REVIEW, DONE"),
+        refused("GET", "/tasks?type=epic", "", "TASK, STORY, BUG"),
+        refused("GET", "/tasks?priority=urgent", "", "priority must be one of"),
         refused("GET", "/tasks?due=soon", "", "due must be one of"),
         refused("GET", "/tasks?assigneeId=me", "", "assigneeId"),
         refused("GET", "/tasks?boardId=0", "", "boardId"),
